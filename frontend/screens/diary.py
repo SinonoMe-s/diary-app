@@ -1,5 +1,6 @@
 """一日一ページの日記帳。"""
 
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from html import escape
 from zoneinfo import ZoneInfo
@@ -52,20 +53,24 @@ def _select_date(day: date) -> None:
     st.session_state.notebook_date = day
 
 
-def render() -> None:
+def render(render_tabs: Callable[[], None]) -> None:
     """PCでは見開き、スマホでは片ページの日記を表示する。"""
     day = today()
     selected = st.session_state.get("notebook_date", day)
     try:
         entries = list_entries(min(selected, day - timedelta(days=7)), day)
     except requests.RequestException:
-        st.error("日記を読み込めませんでした。")
-        return
-    entry = next((item for item in entries if item["entry_date"] == selected.isoformat()), None)
+        entries = None
+
     with st.container(key="notebook_book"):
-        _date_index(entries[:8], day)
+        _date_index((entries or [])[:8], day)
         with st.container(key="notebook_page"):
+            render_tabs()
+            if entries is None:
+                st.error("日記を読み込めませんでした。")
+                return
             _date_index(entries[:8], day, mobile=True)
+            entry = next((item for item in entries if item["entry_date"] == selected.isoformat()), None)
             _render_page(selected, day, entry)
 
 
@@ -86,7 +91,8 @@ def _render_page(selected: date, today_date: date, entry: dict | None) -> None:
         with st.container(key="notebook_mobile_index_prompt"):
             st.caption(home_greeting())
         if entry and entry["sleep_hours"] is not None:
-            st.caption(f'記録した睡眠　{entry["sleep_hours"]:g} 時間')
+            hours, minutes = divmod(round(entry["sleep_hours"] * 60), 60)
+            st.caption(f"記録した睡眠　{hours}時間{minutes:02d}分")
     if entry:
         st.text(entry["diary_text"])
     if selected == today_date:
@@ -103,7 +109,12 @@ def _render_form(day: date) -> None:
         st.text_area("本文", height=180, key="diary_draft")
         with st.expander("今日の調子・睡眠"):
             st.radio("今日の調子", list(MOODS), index=None, horizontal=True, key="diary_mood")
-            st.number_input("睡眠時間", min_value=0.0, max_value=24.0, value=None, step=0.5, key="diary_sleep")
+            st.caption("睡眠時間（任意）")
+            hours, minutes = st.columns(2)
+            with hours:
+                st.selectbox("時間", range(25), index=None, placeholder="未入力", key="diary_sleep_hours")
+            with minutes:
+                st.selectbox("分", range(60), index=None, placeholder="未入力", key="diary_sleep_minutes")
         st.form_submit_button("保存", type="primary", on_click=_save, args=(day,))
     error = st.session_state.pop("diary_error", None)
     if error:
@@ -130,11 +141,19 @@ def _save(day: date) -> None:
     if not text:
         st.session_state.diary_error = "本文を入力してください。"
         return
+    hours = st.session_state.get("diary_sleep_hours")
+    minutes = st.session_state.get("diary_sleep_minutes")
+    sleep_hours = None
+    if hours is not None or minutes is not None:
+        sleep_hours = (hours or 0) + (minutes or 0) / 60
+        if sleep_hours > 24:
+            st.session_state.diary_error = "睡眠時間は24時間以内で入力してください。"
+            return
     when = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%H:%M")
     try:
         create_entry(
             f"{when}\n{text}",
-            sleep_hours=st.session_state.get("diary_sleep"),
+            sleep_hours=sleep_hours,
             entry_date=day,
             mood_score=MOODS.get(st.session_state.get("diary_mood")),
             defer_analysis=True,

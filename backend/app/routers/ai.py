@@ -16,7 +16,7 @@ def consult(payload: ConsultRequest, db: Session = Depends(get_db)) -> ConsultRe
     """直近30日分の日記データをコンテキストとして、Geminiに相談メッセージを送り回答を取得する。"""
     history = [ChatTurn(role=turn.role, content=turn.content) for turn in payload.history]
     try:
-        reply = consult_service.generate_reply(db, payload.message, history)
+        reply = consult_service.generate_reply(db, payload.message, history, entry_ids=payload.entry_ids)
     except ConsultRateLimitError as exc:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,

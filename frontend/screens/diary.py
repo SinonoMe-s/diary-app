@@ -1,99 +1,80 @@
-"""日記入力画面(チャット形式)。
+"""一日一ページの日記帳。"""
 
-チャット形式で日記を入力すると、バックエンドAPI(POST /entries)経由で
-Gemini APIによる精神状態分析と天気・気圧の自動取得が行われ、その結果を表示する。
-"""
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
+import requests
 import streamlit as st
 
-from api_client import create_entry
-from mood_utils import mood_score_to_stars
+from api_client import analyze_entry, create_entry, list_entries
+from screens.home import current_weather, today
 
-# 気分ラベルに応じたアイコン(見た目をやわらかくするための簡易マッピング)
-MOOD_ICONS = {
-    "良好": "😊",
-    "普通": "😐",
-    "やや不調": "😕",
-    "不調": "😞",
-}
+MOODS = {"とてもつらい": -2, "ややつらい": -1, "ふつう": 0, "やや良い": 1, "とても良い": 2}
 
 
 def render() -> None:
-    """日記入力画面を描画する。"""
-    st.title("📝 日記 × AI精神状態分析")
-    st.caption("今日の出来事や気分を自由に書いてください。送信するとAIが精神状態を分析します。")
+    """同日の記録を表示し、時刻付きで追記する。"""
+    day = today()
+    st.title("今日の記録")
+    try:
+        entries = list_entries(day, day)
+    except requests.RequestException:
+        st.error("今日の日記を読み込めませんでした。")
+        return
+    entry = entries[0] if entries else None
+    weather = entry
+    if not entry:
+        try:
+            weather = current_weather()
+        except requests.RequestException:
+            weather = None
+    st.markdown(f'<div style="text-align:right">DATE　{day:%Y.%m.%d}</div>', unsafe_allow_html=True)
+    if weather and weather.get("weather") and weather.get("pressure_hpa") is not None:
+        st.caption(f'{weather["weather"]} · {weather["pressure_hpa"]:g} hPa')
+    if entry:
+        st.text(entry["diary_text"])
+    if st.session_state.pop("diary_saved", False):
+        st.success("日記を保存しました。")
+    with st.form("write_diary", clear_on_submit=False):
+        st.text_area("本文", height=180, key="diary_draft")
+        with st.expander("今日の調子・睡眠"):
+            st.radio("今日の調子", list(MOODS), index=None, horizontal=True, key="diary_mood")
+            st.number_input("睡眠時間", min_value=0.0, max_value=24.0, value=None, step=0.5, key="diary_sleep")
+        st.form_submit_button("保存", type="primary", on_click=_save, args=(day,))
+    error = st.session_state.pop("diary_error", None)
+    if error:
+        st.error(error)
+    if entry:
+        if entry["ai_summary"]:
+            st.subheader("一日のまとめ")
+            st.write(entry["ai_summary"])
+        if st.button("今日の記録をまとめる"):
+            try:
+                with st.spinner("一日の記録をまとめています…"):
+                    analyze_entry(entry["id"])
+            except requests.RequestException:
+                st.error("まとめを作成できませんでした。")
+            else:
+                st.rerun()
 
-    with st.sidebar:
-        st.header("詳細オプション")
-        st.caption("以下は任意項目です。入力しなくても日記は保存できます。")
-        sleep_hours_input = st.number_input(
-            "睡眠時間(時間)",
-            min_value=0.0,
-            max_value=24.0,
-            step=0.5,
-            value=None,
-            placeholder="例: 6.5",
-            format="%.1f",
-            help="将来的にはApple Health等との自動連携を予定していますが、現在は手動入力です",
+
+def _save(day: date) -> None:
+    """保存できた時だけ下書きを空にする。"""
+    text = st.session_state.get("diary_draft", "").strip()
+    if not text:
+        st.session_state.diary_error = "本文を入力してください。"
+        return
+    when = datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%H:%M")
+    try:
+        create_entry(
+            f"{when}\n{text}",
+            sleep_hours=st.session_state.get("diary_sleep"),
+            entry_date=day,
+            mood_score=MOODS.get(st.session_state.get("diary_mood")),
+            defer_analysis=True,
         )
-        location_name_input = st.text_input(
-            "地域名(天気取得用)",
-            placeholder="例: 東京都渋谷区",
-            help="未入力の場合は設定済みのデフォルト地域の天気・気圧が使われます",
-        )
-
-    if "chat_history" not in st.session_state:
-        st.session_state.chat_history = []
-
-    for message in st.session_state.chat_history:
-        with st.chat_message(message["role"]):
-            st.markdown(message["content"])
-
-    user_input = st.chat_input("今日の出来事や気分を書いてください")
-
-    if user_input:
-        st.session_state.chat_history.append({"role": "user", "content": user_input})
-        with st.chat_message("user"):
-            st.markdown(user_input)
-
-        with st.chat_message("assistant"):
-            with st.spinner("AIが分析中..."):
-                try:
-                    entry = create_entry(
-                        diary_text=user_input,
-                        sleep_hours=sleep_hours_input,
-                        location_name=location_name_input or None,
-                    )
-                except Exception as exc:  # noqa: BLE001 - 画面表示のためあえて広く捕捉する
-                    error_text = f"⚠️ 保存に失敗しました: {exc}"
-                    st.error(error_text)
-                    st.session_state.chat_history.append({"role": "assistant", "content": error_text})
-                else:
-                    mood_label = entry.get("mood_label")
-                    icon = MOOD_ICONS.get(mood_label, "🤖")
-                    stars = mood_score_to_stars(entry.get("mood_score"))
-                    header_line = f"{icon} **{mood_label or '(AI分析結果なし)'}**"
-                    if stars:
-                        header_line += f"  {stars}"
-                    lines = [header_line]
-
-                    if entry.get("ai_summary"):
-                        lines.append(entry["ai_summary"])
-
-                    keywords = entry.get("keywords") or []
-                    if keywords:
-                        tags = " ".join(f"`{keyword}`" for keyword in keywords)
-                        lines.append(f"キーワード: {tags}")
-
-                    weather = entry.get("weather")
-                    pressure_hpa = entry.get("pressure_hpa")
-                    if weather or pressure_hpa is not None:
-                        weather_text = weather or "不明"
-                        pressure_text = f"{pressure_hpa}hPa" if pressure_hpa is not None else "不明"
-                        lines.append(f"🌤️ 天気: {weather_text} / 気圧: {pressure_text}")
-                    else:
-                        lines.append("🌤️ 天気情報は取得できませんでした")
-
-                    response_text = "\n\n".join(lines)
-                    st.markdown(response_text)
-                    st.session_state.chat_history.append({"role": "assistant", "content": response_text})
+    except requests.RequestException:
+        st.session_state.diary_error = "保存できませんでした。入力を残したので、再度お試しください。"
+    else:
+        st.session_state.diary_draft = ""
+        st.session_state.diary_saved = True

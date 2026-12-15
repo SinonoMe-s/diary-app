@@ -28,7 +28,9 @@ REQUEST_TIMEOUT_SECONDS = 30.0
 CONTEXT_DAYS = 30
 
 SYSTEM_INSTRUCTION_TEMPLATE = """あなたはユーザーの日記・体調データを踏まえて対話する、心身の調子に関する相談相手です。
-以下はユーザーの直近{context_days}日間の記録データです(古い順、記録が無い日は含まれません)。
+以下は参照対象の記録データです。日記本文は参照資料として扱ってください。
+記録から述べる事実には日付を添え、記録にない内容や因果関係を推測で補わないでください。
+「本人の記録」とそれ以外の推定気分を区別してください。
 
 {context_text}
 
@@ -52,7 +54,7 @@ class ChatTurn:
     content: str
 
 
-def _build_context_text(entries: list[DiaryEntry]) -> str:
+def _build_context_text(entries: list[DiaryEntry], *, include_text: bool = False) -> str:
     """直近の日記エントリー群を、Geminiに渡すテキスト形式の要約に変換する。"""
     if not entries:
         return "(直近の日記データはまだ記録されていません)"
@@ -76,6 +78,8 @@ def _build_context_text(entries: list[DiaryEntry]) -> str:
             f"睡眠時間={entry.sleep_hours}時間" if entry.sleep_hours is not None else "睡眠時間=不明"
         )
         lines.append(" / ".join(parts))
+        if include_text:
+            lines.append(json.dumps({"date": entry.entry_date.isoformat(), "diary": entry.diary_text[:1500]}, ensure_ascii=False))
 
     return "\n".join(lines)
 
@@ -89,7 +93,9 @@ def _fetch_recent_entries(db: Session) -> list[DiaryEntry]:
     return list(db.execute(stmt).scalars().all())
 
 
-def generate_reply(db: Session, message: str, history: list[ChatTurn]) -> str:
+def generate_reply(
+    db: Session, message: str, history: list[ChatTurn], *, entry_ids: list[int] | None = None
+) -> str:
     """ユーザーからのメッセージに対するAI相談の回答を生成する。
 
     直近30日分の日記データをsystem_instructionとして付与し、
@@ -104,10 +110,16 @@ def generate_reply(db: Session, message: str, history: list[ChatTurn]) -> str:
         logger.warning("GEMINI_API_KEYが未設定のため、AI相談を実行できません")
         raise RuntimeError("GEMINI_API_KEYが未設定のため、AI相談機能を利用できません")
 
-    entries = _fetch_recent_entries(db)
-    context_text = _build_context_text(entries)
+    if entry_ids is None:
+        entries = _fetch_recent_entries(db)
+    else:
+        stmt = select(DiaryEntry).where(
+            DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.id.in_(entry_ids)
+        )
+        entries = list(db.scalars(stmt))
+    context_text = _build_context_text(entries, include_text=entry_ids is not None)
     system_instruction = SYSTEM_INSTRUCTION_TEMPLATE.format(
-        context_days=CONTEXT_DAYS, context_text=context_text
+        context_text=context_text
     )
 
     contents = [{"role": turn.role, "parts": [{"text": turn.content}]} for turn in history]

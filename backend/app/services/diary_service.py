@@ -2,8 +2,9 @@
 
 import json
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.constants import DEFAULT_USER_ID
@@ -30,6 +31,24 @@ def _resolve_mood_analysis(
     if analysis is None:
         return None, None, None, None
     return analysis.mood_score, analysis.mood_label, analysis.keywords, analysis.summary
+
+
+def analyze_entry(db: Session, entry: DiaryEntry) -> DiaryEntry | None:
+    """保存済みの本文全体を分析する。"""
+    original_text = entry.diary_text
+    analysis = ai_analysis_service.analyze_mood(original_text)
+    if analysis is None:
+        return None
+    updated = db.execute(
+        update(DiaryEntry)
+        .where(DiaryEntry.id == entry.id, DiaryEntry.diary_text == original_text)
+        .values(ai_summary=analysis.summary, keywords=json.dumps(analysis.keywords, ensure_ascii=False))
+    )
+    db.commit()
+    if not updated.rowcount:
+        return None
+    db.refresh(entry)
+    return entry
 
 
 def _resolve_weather(db: Session, payload: DiaryEntryCreate) -> tuple[str | None, float | None]:
@@ -63,8 +82,12 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
     """
     target_date = payload.entry_date or date.today()
     now = datetime.now()
-    weather, pressure_hpa = _resolve_weather(db, payload)
-    mood_score, mood_label, keywords, ai_summary = _resolve_mood_analysis(payload)
+    if payload.defer_analysis:
+        mood_score, mood_label, keywords, ai_summary = (
+            payload.mood_score, payload.mood_label, payload.keywords, payload.ai_summary
+        )
+    else:
+        mood_score, mood_label, keywords, ai_summary = _resolve_mood_analysis(payload)
 
     existing = db.execute(
         select(DiaryEntry).where(
@@ -72,8 +95,19 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
         )
     ).scalar_one_or_none()
 
+    weather, pressure_hpa = payload.weather, payload.pressure_hpa
+    has_explicit_weather = weather is not None or pressure_hpa is not None
+    if not has_explicit_weather and (
+        not payload.defer_analysis
+        or (existing is None and target_date == datetime.now(ZoneInfo("Asia/Tokyo")).date())
+    ):
+        weather, pressure_hpa = _resolve_weather(db, payload)
+
     if existing is not None:
         existing.diary_text = f"{existing.diary_text}\n\n---\n\n{payload.diary_text}"
+        if payload.defer_analysis:
+            existing.ai_summary = None
+            existing.keywords = None
         if mood_score is not None:
             existing.mood_score = mood_score
         if mood_label is not None:

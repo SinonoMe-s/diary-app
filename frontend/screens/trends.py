@@ -11,12 +11,10 @@ matplotlib等の追加ライブラリは使わない方針とする。集計に�
 """
 
 from collections import Counter
-from datetime import date, timedelta
 
 import pandas as pd
 import streamlit as st
 
-from api_client import list_entries
 
 
 def _to_dataframe(entries: list[dict]) -> pd.DataFrame:
@@ -85,29 +83,10 @@ def _render_keyword_ranking(df: pd.DataFrame) -> None:
     st.bar_chart(ranking_df, y="出現回数", horizontal=True)
 
 
-def render() -> None:
-    """傾向タブを描画する。"""
-    st.title("📊 傾向")
-
-    period_option = st.radio(
-        "表示期間",
-        options=["直近7日", "直近30日", "全期間"],
-        horizontal=True,
-        index=1,
-    )
-
-    start_date: date | None = None
-    if period_option == "直近7日":
-        start_date = date.today() - timedelta(days=7)
-    elif period_option == "直近30日":
-        start_date = date.today() - timedelta(days=30)
-
-    try:
-        entries = list_entries(start_date=start_date)
-    except Exception as exc:  # noqa: BLE001 - 画面表示のためあえて広く捕捉する
-        st.error(f"日記データの取得に失敗しました: {exc}")
-        entries = []
-
+def render_entries(entries: list[dict]) -> None:
+    """振り返りで選んだ期間の本人記録を表示する。"""
+    st.caption(f"日記 {len(entries)} 日")
+    entries = [entry for entry in entries if entry.get("mood_label") == "本人の記録"]
     df = _to_dataframe(entries)
 
     if df.empty:
@@ -118,4 +97,8 @@ def render() -> None:
     st.divider()
     _render_correlation(df)
     st.divider()
+    weather = df.dropna(subset=["weather", "mood_score"])
+    if not weather.empty:
+        st.subheader("天気別の気分")
+        st.bar_chart(pd.crosstab(weather["weather"], weather["mood_score"]), stack=True)
     _render_keyword_ranking(df)

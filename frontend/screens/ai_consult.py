@@ -1,54 +1,70 @@
-"""「AI相談」タブ(チャット形式)。
+"""日記の参照範囲を選んで相談する。"""
 
-ユーザーが自由入力で質問・相談を送ると、バックエンドAPI(POST /ai/consult)経由で
-直近30日分の日記データをコンテキストとしたGeminiの回答を取得する。
-会話履歴はst.session_stateで保持し、同じセッション内では会話を続けられる。
-"""
+from datetime import timedelta
 
+import pandas as pd
 import requests
 import streamlit as st
 
-from api_client import consult_ai
-
-DISCLAIMER = "⚠️ この機能はあくまで参考的な見解を提供するものであり、医学的な診断ではありません。"
+from api_client import consult_ai, list_entries
+from screens.home import today
 
 
 def render() -> None:
-    """AI相談タブを描画する。"""
-    st.title("💬 AI相談")
-    st.caption("直近30日分の日記データをもとに、AIが調子について一緒に考えます。気になることを聞いてみましょう。")
-    st.info(DISCLAIMER)
+    """メンターと参照資料を表示する。"""
+    st.title("メンター")
+    days = st.radio("参照期間（日）", [7, 30, 90], index=1, horizontal=True)
+    try:
+        entries = list_entries(today() - timedelta(days=days - 1), today())
+    except requests.RequestException:
+        st.error("参照する日記を読み込めませんでした。")
+        return
+    by_date = {entry["entry_date"]: entry for entry in entries}
+    dates = st.multiselect("相談に共有する日記", list(by_date), default=list(by_date), key=f"mentor_days_{days}")
+    selected = [by_date[day] for day in dates]
+    st.caption("送信すると、選択した日記の抜粋と記録が Gemini に共有されます。")
 
-    if "consult_history" not in st.session_state:
-        st.session_state.consult_history = []
+    metric = st.radio("表示する比較", ["気圧", "睡眠時間"], horizontal=True)
+    column = "pressure_hpa" if metric == "気圧" else "sleep_hours"
+    chart_rows = [
+        {"日付": entry["entry_date"], metric: entry[column], "気分": entry["mood_score"]}
+        for entry in selected
+        if entry["mood_label"] == "本人の記録"
+        and entry[column] is not None
+        and entry["mood_score"] is not None
+    ]
+    if chart_rows:
+        with st.expander(f"参照データ · {metric}と気分（{len(chart_rows)}日）"):
+            st.scatter_chart(pd.DataFrame(chart_rows), x=metric, y="気分")
 
-    for message in st.session_state.consult_history:
-        role = "user" if message["role"] == "user" else "assistant"
-        with st.chat_message(role):
-            st.markdown(message["content"])
+    if selected:
+        with st.expander("参照する日記"):
+            for entry in selected:
+                st.markdown(f'**{entry["entry_date"]}**')
+                st.text(entry["diary_text"][:1500])
 
-    user_input = st.chat_input("例: 最近調子が悪い理由は?")
-
-    if user_input:
-        st.session_state.consult_history.append({"role": "user", "content": user_input})
-        with st.chat_message("user"):
-            st.markdown(user_input)
-
-        with st.chat_message("assistant"):
-            with st.spinner("AIが回答を考えています..."):
-                # 直前のメッセージ(今回のuser_input)を除いた、これまでの会話履歴を渡す
-                history = st.session_state.consult_history[:-1]
-                try:
-                    reply = consult_ai(user_input, history)
-                except requests.HTTPError as exc:
-                    if exc.response is not None and exc.response.status_code == 429:
-                        st.error(
-                            "Gemini APIのレート制限に達しました。しばらく時間をおいてから再度お試しください。"
-                        )
-                    else:
-                        st.error(f"回答の取得に失敗しました: {exc}")
-                except Exception as exc:  # noqa: BLE001 - 画面表示のためあえて広く捕捉する
-                    st.error(f"回答の取得に失敗しました: {exc}")
-                else:
-                    st.markdown(reply)
-                    st.session_state.consult_history.append({"role": "model", "content": reply})
+    scope = tuple(entry["id"] for entry in selected)
+    if st.session_state.get("mentor_scope") != scope:
+        st.session_state.mentor_scope = scope
+        st.session_state.mentor_history = []
+    history = st.session_state.mentor_history
+    for turn in history:
+        with st.chat_message("assistant" if turn["role"] == "model" else "user"):
+            st.write(turn["content"])
+    question = st.chat_input("例：気圧が下がった日は、日記に何を書いていた？")
+    if not question:
+        return
+    with st.chat_message("user"):
+        st.write(question)
+    with st.chat_message("assistant"):
+        try:
+            with st.spinner("参照した記録を確認しています…"):
+                reply = consult_ai(question, history, entry_ids=list(scope))
+        except requests.RequestException:
+            st.error("回答を取得できませんでした。少し待って再度お試しください。")
+        else:
+            st.write(reply)
+            history.extend([
+                {"role": "user", "content": question},
+                {"role": "model", "content": reply},
+            ])

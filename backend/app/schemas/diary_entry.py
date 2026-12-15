@@ -13,6 +13,7 @@ class DiaryEntryCreate(BaseModel):
     mood_score等は手動入力できる任意項目としている(フェーズ2以降で自動生成に置き換える)。
     """
 
+    defer_analysis: bool = False
     entry_date: date | None = Field(default=None, description="対象日。省略時は当日日付を使用する")
     diary_text: str = Field(min_length=1, description="日記本文")
     mood_score: int | None = Field(default=None, ge=-5, le=5, description="精神状態スコア(-5〜5)")

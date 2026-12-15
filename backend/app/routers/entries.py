@@ -55,3 +55,15 @@ def delete_entry(entry_id: int, db: Session = Depends(get_db)) -> None:
     deleted = diary_service.delete_entry(db, entry_id)
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="指定された日記が見つかりません")
+
+
+@router.post("/{entry_id}/analysis", response_model=DiaryEntryResponse)
+def analyze_entry(entry_id: int, db: Session = Depends(get_db)) -> DiaryEntryResponse:
+    """日記本文をまとめて分析する。"""
+    entry = diary_service.get_entry_by_id(db, entry_id)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="指定された日記が見つかりません")
+    analyzed = diary_service.analyze_entry(db, entry)
+    if analyzed is None:
+        raise HTTPException(status_code=503, detail="分析を作成できませんでした。少し待って再度お試しください。")
+    return DiaryEntryResponse.model_validate(analyzed)

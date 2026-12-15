@@ -14,6 +14,7 @@ class ConsultRequest(BaseModel):
     """AI相談のリクエスト。"""
 
     message: str = Field(min_length=1, description="ユーザーからの質問・相談内容")
+    entry_ids: list[int] | None = Field(default=None, max_length=90)
     history: list[ConsultChatMessage] = Field(default_factory=list, description="これまでの会話履歴")
 
 

@@ -17,12 +17,14 @@ MOODS = {"とてもつらい": -2, "ややつらい": -1, "ふつう": 0, "や�
 WEEKDAYS = "月火水木金土日"
 
 
-def _date_index(entries: list[dict], day: date, *, mobile: bool = False) -> None:
+def render_date_index(
+    entries: list[dict], day: date, open_diary: Callable[[], None] | None, *, mobile: bool = False
+) -> None:
     """今日と最近の日記を開く。"""
     with st.container(key="notebook_mobile_index" if mobile else "notebook_index"):
         if mobile:
             with st.expander("日付を開く"):
-                _date_buttons(entries, day, "mobile")
+                _date_buttons(entries, day, "mobile", open_diary)
         else:
             st.caption(f"{day.year}年 {day.month}月")
             st.html(f'<div class="notebook-day">{day.day}</div>')
@@ -37,41 +39,42 @@ def _date_index(entries: list[dict], day: date, *, mobile: bool = False) -> None
             with st.container(key="notebook_desktop_greeting"):
                 st.write(home_greeting())
             st.markdown("**最近の日記**")
-            _date_buttons(entries, day, "desktop")
+            _date_buttons(entries, day, "desktop", open_diary)
 
 
-def _date_buttons(entries: list[dict], day: date, scope: str) -> None:
-    """日付を選ぶと右の紙面を切り替える。"""
-    dates = [day] + [date.fromisoformat(entry["entry_date"]) for entry in entries
-                     if entry["entry_date"] != day.isoformat()]
+def _date_buttons(
+    entries: list[dict], day: date, scope: str, open_diary: Callable[[], None] | None
+) -> None:
+    """日付を選ぶとその日の日記を開く。"""
+    dates = [day] + [
+        date.fromisoformat(entry["entry_date"]) for entry in entries
+        if entry["entry_date"] != day.isoformat()
+    ]
     for option in dates:
         label = "今日の日記" if option == day else option.strftime("%m.%d")
-        st.button(label, key=f"{scope}-{option}", on_click=_select_date, args=(option,))
+        if st.button(label, key=f"{scope}-{option}"):
+            st.session_state.notebook_date = option
+            if open_diary is not None:
+                open_diary()
 
 
-def _select_date(day: date) -> None:
-    st.session_state.notebook_date = day
-
-
-def render(render_tabs: Callable[[], None]) -> None:
-    """PCでは見開き、スマホでは片ページの日記を表示する。"""
-    day = today()
+def load_notebook_entries(day: date) -> list[dict] | None:
+    """左ページの索引と選択中の日記に使う記録を取得する。"""
     selected = st.session_state.get("notebook_date", day)
     try:
-        entries = list_entries(min(selected, day - timedelta(days=7)), day)
+        return list_entries(min(selected, day - timedelta(days=7)), day)
     except requests.RequestException:
-        entries = None
+        return None
 
-    with st.container(key="notebook_book"):
-        _date_index((entries or [])[:8], day)
-        with st.container(key="notebook_page"):
-            render_tabs()
-            if entries is None:
-                st.error("日記を読み込めませんでした。")
-                return
-            _date_index(entries[:8], day, mobile=True)
-            entry = next((item for item in entries if item["entry_date"] == selected.isoformat()), None)
-            _render_page(selected, day, entry)
+
+def render(day: date, entries: list[dict] | None) -> None:
+    """右ページに選択中の日記を表示する。"""
+    if entries is None:
+        st.error("日記を読み込めませんでした。")
+        return
+    selected = st.session_state.get("notebook_date", day)
+    entry = next((item for item in entries if item["entry_date"] == selected.isoformat()), None)
+    _render_page(selected, day, entry)
 
 
 def _render_page(selected: date, today_date: date, entry: dict | None) -> None:

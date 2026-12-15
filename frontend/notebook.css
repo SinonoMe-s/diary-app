@@ -5,11 +5,16 @@
   --notebook-ink: #26343a;
   --notebook-rule: #d6cbb3;
 }
-.stMainBlockContainer { max-width: 1100px; padding-top: 3rem; }
-.st-key-notebook_cover, .st-key-notebook_book {
+.stMainBlockContainer {
+  max-width: none;
+  padding: 4rem clamp(.5rem, 1.5vw, 1.5rem) 1rem;
+}
+.st-key-notebook_book {
   background: var(--notebook-cover);
   border-radius: 12px;
   padding: 8px;
+  box-sizing: border-box;
+  min-height: calc(100dvh - 5rem);
 }
 .st-key-notebook_nav {
   background: var(--notebook-index);
@@ -20,7 +25,7 @@
 .st-key-notebook_nav > [data-testid="stVerticalBlock"],
 .st-key-notebook_nav[data-testid="stVerticalBlock"] {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(68px, auto);
   gap: 2px;
 }
 .st-key-notebook_nav [data-testid="stPageLink"] a {
@@ -43,23 +48,12 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.st-key-notebook_nav [data-testid="stPageLink"] a[href$="/settings"] [data-testid="stMarkdownContainer"] {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.st-key-notebook_sheet {
-  background: var(--notebook-paper);
-  border-radius: 4px;
-  padding: clamp(12px, 3vw, 36px);
-  min-width: 0;
-}
+.st-key-notebook_nav [data-testid="stPageLink"] { min-width: 0; }
+.st-key-notebook_nav [data-testid="stPageLink"] a { gap: 4px; width: 100%; box-sizing: border-box; }
 .st-key-notebook_book > [data-testid="stVerticalBlock"],
 .st-key-notebook_book[data-testid="stVerticalBlock"] {
   display: grid;
-  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  grid-template-columns: minmax(220px, 1fr) minmax(0, 2fr);
   gap: 0;
   align-items: stretch;
 }
@@ -77,9 +71,6 @@
   background: var(--notebook-paper);
   border-radius: 0 4px 4px 0;
 }
-.st-key-notebook_book :is(h1, h2, h3, p, label, summary, pre) {
-  color: var(--notebook-ink);
-}
 .st-key-notebook_book :is(h1, h2, h3) { font-family: Georgia, "Yu Mincho", serif; }
 .st-key-notebook_book [data-testid="stText"] { white-space: pre-wrap; overflow-wrap: anywhere; }
 .notebook-day { font: 3.5rem/1 Georgia, serif; margin: .45rem 0; }
@@ -87,7 +78,7 @@
 .notebook-week span { padding: 4px 0; font-size: .8rem; }
 .notebook-week [aria-current="date"] { background: #ddd1b3; border-radius: 5px; font-weight: bold; }
 .notebook-date { text-align: right; font-size: .875rem; }
-.st-key-notebook_page textarea {
+.st-key-write_diary textarea {
   background: repeating-linear-gradient(var(--notebook-paper) 0 27px, var(--notebook-rule) 27px 28px);
   color: var(--notebook-ink);
   line-height: 28px;
@@ -95,7 +86,7 @@
 }
 .st-key-notebook_mobile_index { display: none; }
 @media (max-width: 700px) {
-  .stMainBlockContainer { padding: 3rem .65rem 2rem; }
+  .stMainBlockContainer { padding: 3.75rem .5rem .75rem; }
   .st-key-notebook_book > [data-testid="stVerticalBlock"],
   .st-key-notebook_book[data-testid="stVerticalBlock"] { grid-template-columns: minmax(0, 1fr); }
   .st-key-notebook_index { display: none; }

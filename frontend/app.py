@@ -1,7 +1,5 @@
 """日記帳のナビゲーション。"""
 
-from collections.abc import Callable
-from functools import partial
 from pathlib import Path
 
 import streamlit as st
@@ -20,19 +18,15 @@ def render_tabs() -> None:
         st.page_link(page_settings, label="設定", icon=":material/settings:")
 
 
-def render_sheet(render: Callable[[], None]) -> None:
-    """見開き以外の画面を一枚の紙面に収める。"""
-    with st.container(key="notebook_cover"):
-        with st.container(key="notebook_sheet"):
-            render_tabs()
-            render()
+def render_diary() -> None:
+    """共通の紙面に日記を表示する。"""
+    diary.render(day, entries)
 
 
-render_diary = partial(diary.render, render_tabs)
 page_diary = st.Page(render_diary, title="日記を書く", url_path="diary")
-page_review = st.Page(partial(render_sheet, review.render), title="振り返る", url_path="review")
-page_mentor = st.Page(partial(render_sheet, ai_consult.render), title="メンター", url_path="ai-consult")
-page_settings = st.Page(partial(render_sheet, settings.render), title="設定", url_path="settings")
+page_review = st.Page(review.render, title="振り返る", url_path="review")
+page_mentor = st.Page(ai_consult.render, title="メンター", url_path="ai-consult")
+page_settings = st.Page(settings.render, title="設定", url_path="settings")
 page_home = st.Page(render_diary, title="ホーム", default=True)
 navigation = st.navigation(
     [page_home, page_review, page_mentor, page_diary, page_settings], position="hidden"
@@ -42,4 +36,19 @@ if navigation.url_path == page_home.url_path:
 st.session_state.previous_page = navigation.url_path
 
 st.html(f"<style>{Path(__file__).with_name('notebook.css').read_text()}</style>")
-navigation.run()
+day = home.today()
+entries = diary.load_notebook_entries(day)
+index_entries = (entries or [])[:8]
+
+
+def open_diary() -> None:
+    st.switch_page(page_home)
+
+
+go_to_diary = None if navigation.url_path in {page_home.url_path, page_diary.url_path} else open_diary
+with st.container(key="notebook_book"):
+    diary.render_date_index(index_entries, day, go_to_diary)
+    with st.container(key="notebook_page"):
+        render_tabs()
+        diary.render_date_index(index_entries, day, go_to_diary, mobile=True)
+        navigation.run()

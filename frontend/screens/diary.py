@@ -1,38 +1,102 @@
 """一日一ページの日記帳。"""
 
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from html import escape
 from zoneinfo import ZoneInfo
 
 import requests
 import streamlit as st
 
 from api_client import analyze_entry, create_entry, list_entries
-from screens.home import current_weather, today
+from screens.home import current_weather, home_greeting, today
 
 MOODS = {"とてもつらい": -2, "ややつらい": -1, "ふつう": 0, "やや良い": 1, "とても良い": 2}
 
 
+WEEKDAYS = "月火水木金土日"
+
+
+def _date_index(entries: list[dict], day: date, *, mobile: bool = False) -> None:
+    """今日と最近の日記を開く。"""
+    with st.container(key="notebook_mobile_index" if mobile else "notebook_index"):
+        if mobile:
+            with st.expander("日付を開く"):
+                _date_buttons(entries, day, "mobile")
+        else:
+            st.caption(f"{day.year}年 {day.month}月")
+            st.html(f'<div class="notebook-day">{day.day}</div>')
+            monday = day - timedelta(days=day.weekday())
+            cells = []
+            for offset, weekday in enumerate(WEEKDAYS):
+                current = monday + timedelta(days=offset)
+                selected = ' aria-current="date"' if current == day else ""
+                cells.append(f"<span{selected}>{weekday}<br>{current.day}</span>")
+            st.html(f'<div class="notebook-week" aria-label="今週">{"".join(cells)}</div>')
+            st.markdown("**ノートからひとこと**")
+            with st.container(key="notebook_desktop_greeting"):
+                st.write(home_greeting())
+            st.markdown("**最近の日記**")
+            _date_buttons(entries, day, "desktop")
+
+
+def _date_buttons(entries: list[dict], day: date, scope: str) -> None:
+    """日付を選ぶと右の紙面を切り替える。"""
+    dates = [day] + [date.fromisoformat(entry["entry_date"]) for entry in entries
+                     if entry["entry_date"] != day.isoformat()]
+    for option in dates:
+        label = "今日の日記" if option == day else option.strftime("%m.%d")
+        st.button(label, key=f"{scope}-{option}", on_click=_select_date, args=(option,))
+
+
+def _select_date(day: date) -> None:
+    st.session_state.notebook_date = day
+
+
 def render() -> None:
-    """同日の記録を表示し、時刻付きで追記する。"""
+    """PCでは見開き、スマホでは片ページの日記を表示する。"""
     day = today()
-    st.title("今日の記録")
+    selected = st.session_state.get("notebook_date", day)
     try:
-        entries = list_entries(day, day)
+        entries = list_entries(min(selected, day - timedelta(days=7)), day)
     except requests.RequestException:
-        st.error("今日の日記を読み込めませんでした。")
+        st.error("日記を読み込めませんでした。")
         return
-    entry = entries[0] if entries else None
+    entry = next((item for item in entries if item["entry_date"] == selected.isoformat()), None)
+    with st.container(key="notebook_book"):
+        _date_index(entries[:8], day)
+        with st.container(key="notebook_page"):
+            _date_index(entries[:8], day, mobile=True)
+            _render_page(selected, day, entry)
+
+
+def _render_page(selected: date, today_date: date, entry: dict | None) -> None:
+    """記録本文と、その日付に対応した操作を表示する。"""
     weather = entry
-    if not entry:
+    if selected == today_date and not (weather and weather.get("weather")):
         try:
             weather = current_weather()
         except requests.RequestException:
             weather = None
-    st.markdown(f'<div style="text-align:right">DATE　{day:%Y.%m.%d}</div>', unsafe_allow_html=True)
+    metadata = ""
     if weather and weather.get("weather") and weather.get("pressure_hpa") is not None:
-        st.caption(f'{weather["weather"]} · {weather["pressure_hpa"]:g} hPa')
+        metadata = f'<br><small>{escape(weather["weather"])} · {weather["pressure_hpa"]:g} hPa</small>'
+    st.html(f'<div class="notebook-date">DATE　{selected:%Y.%m.%d}{metadata}</div>')
+    st.title("今日の日記" if selected == today_date else "日記")
+    if selected == today_date:
+        with st.container(key="notebook_mobile_index_prompt"):
+            st.caption(home_greeting())
+        if entry and entry["sleep_hours"] is not None:
+            st.caption(f'記録した睡眠　{entry["sleep_hours"]:g} 時間')
     if entry:
         st.text(entry["diary_text"])
+    if selected == today_date:
+        _render_form(selected)
+    if entry:
+        _render_analysis(entry)
+
+
+def _render_form(day: date) -> None:
+    """今日の本文と任意のコンディションを保存する。"""
     if st.session_state.pop("diary_saved", False):
         st.success("日記を保存しました。")
     with st.form("write_diary", clear_on_submit=False):
@@ -44,19 +108,21 @@ def render() -> None:
     error = st.session_state.pop("diary_error", None)
     if error:
         st.error(error)
-    if entry:
-        if entry["ai_summary"]:
-            st.subheader("一日のまとめ")
-            st.write(entry["ai_summary"])
-        if st.button("今日の記録をまとめる"):
-            try:
-                with st.spinner("一日の記録をまとめています…"):
-                    analyze_entry(entry["id"])
-            except requests.RequestException:
-                st.error("まとめを作成できませんでした。")
-            else:
-                st.rerun()
 
+
+def _render_analysis(entry: dict) -> None:
+    """保存済みの日記をまとめる。"""
+    if entry["ai_summary"]:
+        st.subheader("一日のまとめ")
+        st.write(entry["ai_summary"])
+    if st.button("一日の記録をまとめる"):
+        try:
+            with st.spinner("一日の記録をまとめています…"):
+                analyze_entry(entry["id"])
+        except requests.RequestException:
+            st.error("まとめを作成できませんでした。")
+        else:
+            st.rerun()
 
 def _save(day: date) -> None:
     """保存できた時だけ下書きを空にする。"""

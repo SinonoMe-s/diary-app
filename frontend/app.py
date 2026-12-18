@@ -16,7 +16,7 @@ ALLOWED = {
     "GET": r"/(?:auth/me|entries|notebook/(?:services|tasks)|settings(?:/weather)?)",
     "PUT": r"/(?:settings|notebook/pages/\d{4}-\d{2}-\d{2}|notebook/tasks/[a-f0-9]{32})",
     "DELETE": r"/notebook/(?:pages/\d{4}-\d{2}-\d{2}|tasks/[a-f0-9]{32})",
-    "POST": r"/(?:auth/(?:register|login|logout|logout-all|recovery|reset)|notebook/mentor|entries/\d+/analysis)",
+    "POST": r"/(?:auth/(?:register|login|logout|logout-all|recovery|reset|email/(?:start|confirm|request))|notebook/mentor|entries/\d+/analysis)",
 }
 
 

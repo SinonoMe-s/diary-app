@@ -3,14 +3,20 @@
 .env ファイルから環境変数を読み込み、型安全な設定オブジェクトとして提供する。
 """
 
+import json
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """環境変数から読み込むアプリケーション設定。"""
+    smtp_host: str | None = None
+    smtp_port: int = 465
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
 
     database_url: str = "sqlite:///./diary.db"
     google_client_id: str | None = None
@@ -33,10 +39,25 @@ class Settings(BaseSettings):
     @property
     def gemini_url(self) -> str:
         """モデル名だけを変更できるようにし、送信先は固定する。"""
-        return f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_model}:generateContent"
+        return (
+            f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_model}:generateContent"
+        )
 
 
 @lru_cache
 def get_settings() -> Settings:
     """設定オブジェクトをキャッシュして返す。"""
-    return Settings()
+    settings = Settings()
+    path = Path("google-oauth.json")
+    if not settings.google_client_id and not settings.google_client_secret and path.is_file():
+        try:
+            client = json.loads(path.read_text(encoding="utf-8"))["web"]
+            redirects = client.get("redirect_uris", [])
+            if not settings.google_redirect_uri and len(redirects) == 1:
+                settings.google_redirect_uri = redirects[0]
+            if settings.google_redirect_uri in redirects:
+                settings.google_client_id = client["client_id"]
+                settings.google_client_secret = client["client_secret"]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            raise RuntimeError("google-oauth.json のウェブアプリ用設定を確認してください。") from None
+    return settings

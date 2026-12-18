@@ -12,7 +12,22 @@ async function vaultKey(password,salt,exportable=false) {
 async function unlockLocal(name,password,create,resetCode="") {
   if(!crypto.subtle) throw Error("暗号化に対応したブラウザで開いてください。");
   const storageKey="hibi.private.v1:"+name;
-  const raw=localStorage.getItem(storageKey);
+  let version=0;
+  async function fetchBook(){
+    if(!server)return localStorage.getItem(storageKey);
+    const book=await api("/auth/sealed");
+    version=book.version;
+    return book.blob;
+  }
+  async function saveBook(base,value){
+    if(server){
+      await api("/auth/sealed","PUT",{version,blob:value});
+      return;
+    }
+    if(localStorage.getItem(storageKey)!==base)throw Error("別のタブで変更されました。再試行してください。");
+    localStorage.setItem(storageKey,value);
+  }
+  const raw=await fetchBook();
   if(create && raw)throw Error("このユーザー名は使われています。");
   const denied="ユーザー名またはパスワードを確認してください。";
   if(!create && !raw)throw Error(denied);
@@ -30,8 +45,7 @@ async function unlockLocal(name,password,create,resetCode="") {
     const bytes=new Uint8Array(await crypto.subtle.encrypt(config(iv),key,encoder.encode(JSON.stringify(data))));
     let binary="";
     for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-    if(localStorage.getItem(storageKey)!==base)throw Error("別のタブで変更されました。再試行してください。");
-    localStorage.setItem(storageKey,JSON.stringify({recovery:base && !resetCode ? JSON.parse(base).recovery : undefined,salt:[...salt],iv:[...iv],data:btoa(binary)}));
+    await saveBook(base,JSON.stringify({recovery:base && !resetCode ? JSON.parse(base).recovery : undefined,salt:[...salt],iv:[...iv],data:btoa(binary)}));
   }
   if(resetCode){
     let data;
@@ -44,8 +58,8 @@ async function unlockLocal(name,password,create,resetCode="") {
     }catch{throw Error("ユーザー名と復旧コードを確認してください。");}
     return commit(data,raw);
   }
-  issueLocalRecovery=async current=>{
-    const base=localStorage.getItem(storageKey);
+  if(!server)issueLocalRecovery=async current=>{
+    const base=await fetchBook();
     const candidate=await vaultKey(current,salt,true);
     try{await read(base,candidate);}catch{throw Error("現在のパスワードを確認してください。");}
     const code=Array.from(randomBytes(16),n=>n.toString(16).padStart(2,"0")).join("");
@@ -60,7 +74,7 @@ async function unlockLocal(name,password,create,resetCode="") {
   else try{await read(raw);}catch{throw Error(denied);}
   let queue=Promise.resolve();
   async function execute(path,method,payload) {
-    const base=localStorage.getItem(storageKey);
+    const base=await fetchBook();
     const db=await read(base);
     const url=new URL(path,"https://local.invalid");
     const id=url.pathname.split("/").pop();
@@ -98,6 +112,7 @@ async function unlockLocal(name,password,create,resetCode="") {
     queue=job.catch(()=>{});
     return job;
   };
+  if(server)return;
   window.addEventListener("storage",event=>{
     if(event.key===storageKey && JSON.parse(event.newValue)?.salt?.join("-")!==account.id)clearSession(true);
   });

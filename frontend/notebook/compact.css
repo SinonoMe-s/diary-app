@@ -266,3 +266,8 @@ body.locked{overflow:auto;padding:16px}
 #loginPanel>button{display:block;width:100%;margin-top:6px}
 #loginPanel>button[hidden]{display:none}
 #issuedCode{display:block;overflow-wrap:anywhere;font:600 18px/1.6 monospace;user-select:all;padding:12px;background:var(--paper)}
+.policies{font-size:13px;line-height:1.7;margin-top:12px;overflow-wrap:anywhere}
+.policies summary{cursor:pointer;padding:7px 0}
+.settingSection p{overflow-wrap:anywhere}
+#loginPanel p{line-height:1.65}
+#loginPanel:has(#unlockBook){border-color:#284854}

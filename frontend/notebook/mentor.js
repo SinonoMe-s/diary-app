@@ -85,7 +85,7 @@ function renderMentor() {
   }
   const title = metrics[state.metric].title;
   const hint = online ? "選んだ本文（各日先頭2,000文字）と日付・気分・比較項目だけを、質問と一緒に Gemini に送ります。" :
-    server ? "Gemini のキーが未設定です。選んだ本文をこの端末で検索し、該当する箇所を表示できます。" :
+    server && vault ? "暗号化手帳はAIに送信しません。選んだ日記を端末内で検索できます。" : server ? "Gemini のキーが未設定です。選んだ本文をこの端末で検索し、該当する箇所を表示できます。" :
     "単体版は Gemini 未接続です。選んだ本文をこの端末で検索できます。外部送信はありません。";
   main.innerHTML = `<div class="mentor">
     ${periodHeader("メンター")}

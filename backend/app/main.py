@@ -8,7 +8,17 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.database import engine, initialize_database
-from app.routers import ai, auth, entries, google_login, notebook, settings, tasks
+from app.routers import (
+    ai,
+    auth,
+    entries,
+    google_login,
+    mailbox,
+    notebook,
+    sealed,
+    settings,
+    tasks,
+)
 
 # 必要なテーブルと互換性のある任意列を追加する。
 initialize_database(engine)
@@ -16,6 +26,8 @@ initialize_database(engine)
 app = FastAPI(title="日々のノート API", version="0.2.0")
 
 app.include_router(auth.router)
+app.include_router(mailbox.router)
+app.include_router(sealed.router)
 app.include_router(google_login.router)
 app.include_router(entries.router)
 app.include_router(settings.router)

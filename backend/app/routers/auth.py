@@ -192,7 +192,14 @@ def login(data: Credentials, db: RawDb, request: Request, response: Response) ->
 
 @router.get("/me")
 def me(db: DbSession) -> dict:
+    from app.routers.mailbox import Mailbox, enabled
+    from app.routers.sealed import Sealed
+
+    box = db.get(Mailbox, db.info["uid"])
     return {
+        "email_enabled": enabled(),
+        "email": box.email if box else None,
+        "sealed": db.scalar(select(Sealed.uid).where(Sealed.uid == db.info["uid"])) is not None,
         "binding": db.info["login"].digest,
         "username": db.info["name"],
         "id": db.info["uid"],
@@ -228,15 +235,19 @@ def reset(data: Reset, db: RawDb) -> None:
     """コードの消費、パスワード変更、全端末の失効をまとめて確定する。"""
     throttle("reset:" + data.username.lower())
     user = db.scalar(select(Account).where(Account.name == data.username.lower()))
-    if (
-        not user
-        or not db.execute(
+    from app.routers.mailbox import Challenge, consume
+
+    if not user or not (
+        consume(db, user.id, data.code, "reset")
+        or db.execute(
             delete(Recovery).where(
                 Recovery.user_id == user.id, Recovery.code_hash == digest(data.code.strip().lower())
             )
         ).rowcount
     ):
         raise HTTPException(400, "ユーザー名と復旧コードを確認してください。")
+    db.execute(delete(Recovery).where(Recovery.user_id == user.id))
+    db.execute(delete(Challenge).where(Challenge.uid == user.id))
     user.salt = secrets.token_hex(16)
     user.password_hash = derive(data.password, user.salt)
     db.execute(delete(Login).where(Login.user_id == user.id))

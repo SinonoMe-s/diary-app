@@ -44,6 +44,7 @@ function localData() {
     }
     state.preferences = readKey(keyFor("prefs")) || {};
   } catch { volatileStorage = true; }
+  if(server && vault)return;
   // 同じ日を別タブで保存しても、このタブの未保存文を再読み込みで失わない。
   try {
     for (let i=0;i<sessionStorage.length;i++) {
@@ -59,7 +60,7 @@ function localData() {
   if (unreadable) toast("一部の保存データを読み込めませんでした。該当日の上書きは保留します。", 6000);
 }
 async function api(path, method = "GET", data = null) {
-  if (vault) return vault(path,method,data);
+  if (vault && !path.startsWith("/auth/")) return vault(path,method,data);
   if (!server) throw Error("単体版では外部連携を利用できません。");
   if (window.notebookRequest) {
     try {const result=await window.notebookRequest(path,method,data,token); if(account)account.expires=Date.now()/1000+30*86400; return result;}
@@ -98,7 +99,7 @@ async function loadData() {
   if (server || vault) {
     try {
       const [rows, flags, profile] = await Promise.all([
-        api("/entries"), server?api("/notebook/services"):state.services, server?api("/settings"):null,
+        api("/entries"), server && !vault?api("/notebook/services"):state.services, server && !vault?api("/settings"):null,
       ]);
       state.services = flags;
       state.profile = profile;
@@ -125,6 +126,7 @@ async function loadData() {
   render();
 }
 function persistDraft(day, previous = null) {
+  if(server && vault)return;
   const current = state.drafts.get(day);
   try {
     if (current) sessionStorage.setItem(keyFor("tab-draft",day),JSON.stringify(current));

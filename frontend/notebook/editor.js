@@ -108,11 +108,11 @@ function updateStatus() {
   const conflict = draft && revision(saved) !== draft.base;
   const button = $("#save");
   const stamp = day === today() ? "今日" : (day.slice(0,4) !== today().slice(0,4) ? day.slice(0,4) + "年" : "") + dayText(day);
-  $("#count").textContent = chars(input.value) + " 文字";
+  $("#count").textContent = server && vault ? "暗号化手帳" : server && account?.sealed ? "通常手帳" : chars(input.value) + " 文字";
   button.disabled = pending || Boolean(state.loadError);
   button.innerHTML = pending ? "保存中…" : `${icon("check",18)}${saved && draft ? "更新する" : "保存する"}`;
   $("#saveStatus").innerHTML = draft
-    ? `<span class="dirty">${esc(stamp)}<span> ・ </span><span>${unsynced.has(day) ? "下書き未保存" : "下書き保存済み"}</span></span>`
+    ? `<span class="dirty">${esc(stamp)}<span> ・ </span><span>${server && vault ? "この画面のみ" : unsynced.has(day) ? "下書き未保存" : "下書き保存済み"}</span></span>`
     : saved ? `<span class="done">${icon("check",15)}<span>${esc(stamp)} ・ 保存済み</span><time>${esc((saved.updated_at || "").slice(11,16))}</time></span>`
     : `<span class="unsaved">${icon("bookmark",15)}${esc(stamp)}の記録</span>`;
   let msg = state.errors.get(day);

@@ -3,7 +3,8 @@ function renderSettings() {
   const size = state.preferences.size || "medium";
   main.innerHTML = `<div class="settingsContent">
     <h1>設定</h1>
-    ${account ? `<div class="settingSection"><div class="settingLine"><b>${account.username.startsWith("google:")?"Google アカウント":esc(account.username)}</b><button class="secondary" data-cmd="logout">ログアウト</button></div><p class="muted">下書きはこのタブだけに残ります。タブを閉じる前やログアウト前に保存してください。${server?"最終利用から30日間有効です。共有端末では必ずログアウトしてください。":"再読み込み時には再ログインが必要です。"}</p>
+    ${server ? securitySettings() : ""}
+    ${account ? `<div class="settingSection"><div class="settingLine"><b>${account.username.startsWith("google:")?"Google アカウント":esc(account.username)}</b><button class="secondary" data-cmd="logout">ログアウト</button></div><p class="muted">下書きはこのタブだけで利用できます。タブを閉じる前やログアウト前に保存してください。${server?"最終利用から30日間有効です。共有端末では必ずログアウトしてください。":"再読み込み時には再ログインが必要です。"}</p>
       <div class="buttonRow leftButtons">
       ${account.username.startsWith("google:")?"":'<button class="secondary" data-cmd="recovery">復旧コードを発行</button>'}
       ${server?'<button class="quiet" data-cmd="logout-all">全端末でログアウト</button>':""}</div>
@@ -18,8 +19,8 @@ function renderSettings() {
     </div>
     <div class="settingSection">
       <h2>記録の保存先</h2>
-      <p class="settingLine">${server ? "サーバー版 ・ 専用の SQLite" : vault ? "単体版 ・ 暗号化して保存" : "単体版 ・ 共有（暗号化なし）"}　<b>${state.records.size}日分</b></p>
-      <p class="muted">${server ? "保存した日記はこのサーバーに残ります。未保存の下書きはこのブラウザだけで保持します。" :
+      <p class="settingLine">${server ? vault?"暗号化手帳 ・ 端末で暗号化して同期":"通常手帳 ・ サーバー保存" : vault ? "単体版 ・ 暗号化して保存" : "単体版 ・ 共有（暗号化なし）"}　<b>${state.records.size}日分</b></p>
+      <p class="muted">${server && vault ? "下書きはメモリ上のみです。閉じる前に保存してください。" : server ? "保存した日記はこのサーバーに残ります。未保存の下書きはこのブラウザだけで保持します。" :
         "日記はこのブラウザ内に残ります。ファイルを移動したり閲覧データを消したりすると、記録を読めなくなることがあります。"}</p>
       <div class="buttonRow leftButtons">
         <button class="secondary" data-cmd="backup">${icon("download",17)}バックアップ</button>
@@ -34,13 +35,14 @@ function renderSettings() {
       <h2>外部サービス</h2>
       <div class="settingLine"><b>Gemini</b><span>${state.services.gemini ? "キー設定済み" : "未接続"}</span></div>
       <p class="muted">${state.services.gemini ? "質問を送ると、選択した記録だけを共有します。一日のまとめを作る場合は、その日の本文全体を送ります。" :
-        "メンターでは選んだ記録の原文を検索できます。AIによる質問への回答と一日のまとめには、サーバー版と Gemini のAPIキーが必要です。"}</p>
+        server && vault ? "暗号化手帳では端末内の検索のみ使えます。" : "メンターでは選んだ記録の原文を検索できます。AIによる質問への回答と一日のまとめには、サーバー版と Gemini のAPIキーが必要です。"}</p>
       <div class="settingLine"><b>OpenWeather</b><span>${state.services.weather ? "キー設定済み" : "未接続"}</span></div>
       <p class="muted">${state.services.weather ? "今日の「天気・気圧」から指定した地点の観測値を取得できます。" :
-      "天気と気圧を手入力できます。観測値の取得にはサーバー版と天気のAPIキーが必要です。"}</p>
+      server && vault ? "暗号化手帳では手入力のみです。" : "天気と気圧を手入力できます。観測値の取得にはサーバー版と天気のAPIキーが必要です。"}</p>
       ${profile ? `<div class="settingLine"><span>観測地点　${esc(profile.location_name)}</span><button class="textButton" data-cmd="location">変更</button></div>` : ""}
     </div>
     <div class="settingSection">
+      ${legalHTML}
       <h2>手帳の使い方</h2>
       <details><summary>記録と下書き</summary>
       <p>本文・気分・睡眠・天気のどれか一つから保存できます。編集中の内容は日ごとに下書きに残り、「保存する」で振り返りに反映されます。保存した内容を訂正するときは、その日を開いて「更新する」を押します。</p></details>

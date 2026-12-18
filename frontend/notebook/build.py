@@ -18,6 +18,7 @@ SCRIPTS = (
     "tasks",
     "settings",
     "vault",
+    "privacy",
     "account",
     "app",
 )

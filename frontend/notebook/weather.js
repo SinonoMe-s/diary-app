@@ -6,7 +6,7 @@ function weatherModal() {
   const hasService = state.services.weather;
   const status = hasService
     ? (day === today() ? "現在の観測値を取得できます。" : "過去の記録には、その日の観測値を入力してください。")
-    : server ? "天気のAPIキーが未設定のため、手入力で記録できます。" : "単体版は手入力です。自動取得にはサーバー版と天気のAPIキーが必要です。";
+    : server && vault ? "暗号化手帳では地点を送信せず、天気と気圧は手入力します。" : server ? "天気のAPIキーが未設定のため、手入力で記録できます。" : "単体版は手入力です。自動取得にはサーバー版と天気のAPIキーが必要です。";
   const previous = sortedEntries().find(r => r.entry_date<day && r.pressure_source === "manual" && r.location_name);
   openModal(dayText(day) + "の天気・気圧", `<form class="stack" id="weatherForm">
     <div class="fieldGrid">

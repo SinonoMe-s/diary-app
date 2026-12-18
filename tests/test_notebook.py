@@ -453,3 +453,62 @@ def test_google_login(monkeypatch):
             assert browser.get(path).headers["location"] == "/?login=failed"
     me = browser.get("/auth/me", headers={"X-Notebook": "open"}).json()
     assert me["username"].startswith("google:") and me["id"] != client.get("/auth/me").json()["id"]
+
+
+def test_verified_email_recovery(monkeypatch):
+    from app.routers import mailbox
+
+    sent = []
+    monkeypatch.setattr(mailbox, "enabled", lambda: True)
+    monkeypatch.setattr(
+        mailbox, "send", lambda email, code, purpose: sent.append((email, code, purpose)) or True
+    )
+    mail = {"email": "trial@example.org"}
+    req = {**mail, "username": "test-user"}
+    reset = {"username": "test-user", "password": "replacement-123"}
+    assert client.post("/auth/email/request", json=req).status_code == 202
+    assert not sent
+    assert client.post("/auth/email/start", json=dict(mail, password="sample-login-123")).status_code == 204
+    verify = sent[-1][1]
+    assert client.post("/auth/reset", json=dict(reset, code=verify)).status_code == 400
+    assert client.post("/auth/email/confirm", json={"code": verify}).status_code == 204
+    assert client.post("/auth/email/confirm", json={"code": verify}).status_code == 400
+    assert client.get("/auth/me").json()["email"] == mail["email"]
+    assert client.post("/auth/email/request", json=dict(req, email="fake@example.org")).status_code == 202
+    assert len(sent) == 1
+    client.post("/auth/email/request", json=req).raise_for_status()
+    with patch.object(mailbox, "time", Mock(time=lambda: 9999999999)):
+        assert client.post("/auth/reset", json=dict(reset, code=sent[-1][1])).status_code == 400
+    assert client.post("/auth/reset", json=dict(reset, code=sent[-1][1])).status_code == 204
+    assert client.get("/entries").status_code == 401
+    assert client.post("/auth/reset", json=dict(reset, code=sent[-1][1])).status_code == 400
+    assert client.post("/auth/login", json=reset).status_code == 200
+
+
+def test_sealed_owner_and_version():
+    path = "/auth/sealed"
+    book = {"version": 0, "blob": "x" * 100}
+    assert client.put(path, json=book).status_code == 200
+    assert client.put(path, json=book).status_code == 409
+    other = TestClient(app)
+    assert other.get(path).status_code == 401
+    token = other.post("/auth/register", json={"username": "other", "password": "testing-secret"}).json()[
+        "token"
+    ]
+    other.headers["Authorization"] = "Bearer " + token
+    assert other.get(path).json()["blob"] is None
+    assert other.put(path, json=dict(book, version=1)).status_code == 409
+    assert client.get(path).json()["blob"] == book["blob"]
+
+
+def test_google_local_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for key in ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REDIRECT_URI"):
+        monkeypatch.delenv(key, raising=False)
+    path = tmp_path / "google-oauth.json"
+    redirect = "http://localhost:8503/auth/google/callback"
+    path.write_text(
+        json.dumps({"web": {"client_id": "test", "client_secret": "fake", "redirect_uris": [redirect]}})
+    )
+    cfg = get_settings.__wrapped__()
+    assert cfg.google_client_id == "test" and cfg.google_redirect_uri == redirect

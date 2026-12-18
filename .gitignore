@@ -31,3 +31,7 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# OAuth client credentials
+google-oauth.json
+client_secret*.json

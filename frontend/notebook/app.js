@@ -50,7 +50,7 @@ document.addEventListener("keydown", event => {
   if (event.key === "Escape" && state.extended) focusWriting(false);
 });
 window.addEventListener("beforeunload", event => {
-  if (unsynced.size) {
+  if (unsynced.size || (server && vault && state.drafts.size)) {
     event.preventDefault();
     event.returnValue = "";
   }

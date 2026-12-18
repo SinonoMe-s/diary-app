@@ -19,7 +19,7 @@ function dayHeader() {
     </div>
     <div class="dayTools">
       ${!isToday ? `<button class="today" data-cmd="today">今日</button>` : ""}
-      <button id="weatherButton" class="quiet" data-cmd="weather" aria-label="天気・気圧を記録">${weatherLabel(editable(day))}</button>
+      <button id="weatherButton" class="quiet" data-cmd="weather" title="天気・気圧を記録">${weatherLabel(editable(day))}</button>
     </div>
   </div>`;
 }
@@ -112,8 +112,8 @@ function updateStatus() {
   button.disabled = pending || Boolean(state.loadError);
   button.innerHTML = pending ? "保存中…" : `${icon("check",18)}${saved && draft ? "更新する" : "保存する"}`;
   $("#saveStatus").innerHTML = draft
-    ? `<span class="dirty">${esc(stamp)} ・ ${unsynced.has(day) ? "下書き未保存" : "下書き保存済み"}</span>`
-    : saved ? `<span class="done">${icon("check",15)}${esc(stamp)} ・ 保存済み ${esc((saved.updated_at || "").slice(11,16))}</span>`
+    ? `<span class="dirty">${esc(stamp)}<span> ・ </span><span>${unsynced.has(day) ? "下書き未保存" : "下書き保存済み"}</span></span>`
+    : saved ? `<span class="done">${icon("check",15)}<span>${esc(stamp)} ・ 保存済み</span><time>${esc((saved.updated_at || "").slice(11,16))}</time></span>`
     : `<span class="unsaved">${icon("bookmark",15)}${esc(stamp)}の記録</span>`;
   let msg = state.errors.get(day);
   if (volatileStorage || unsynced.size) msg ||= "この端末に下書きを保存できません。";
@@ -141,7 +141,10 @@ function syncMeasures() {
     repeat.innerHTML = '前回<span>の' + sleepText(previous.sleep_minutes) + '</span>';
     repeat.title = repeat.ariaLabel = dayText(previous.entry_date) + "と同じ" + sleepText(previous.sleep_minutes) + "を入力";
   }
-  $("#weatherButton").innerHTML = weatherLabel(page);
+  const weather = $("#weatherButton");
+  weather.innerHTML = weatherLabel(page);
+  const values = $$(".conditions span",weather).map(el=>el.textContent);
+  weather.setAttribute("aria-label", values[0]==="天気・気圧" ? "天気・気圧を記録" : [...values, "天気・気圧を記録"].join("、"));
 }
 function bindMood() {
   const track = $("#moodTrack");

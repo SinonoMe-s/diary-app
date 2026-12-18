@@ -18,9 +18,9 @@ class ChangedPage(Exception):
 
 def save_page(db: Session, day: date, payload: PageInput) -> DiaryEntry:
     """記録のある日も本文全体を置き換え、旧スコアは保持する。"""
-    row = db.scalar(select(DiaryEntry).where(
-        DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.entry_date == day
-    ))
+    row = db.scalar(
+        select(DiaryEntry).where(DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.entry_date == day)
+    )
     version = payload.expected_updated_at
     if (row.updated_at if row else None) != version:
         raise ChangedPage()

@@ -1,9 +1,8 @@
 """/ai エンドポイントを定義するルーター(AI相談チャット機能)。"""
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException, status
 
-from app.database import get_db
+from app.routers import DbSession
 from app.schemas.consult import ConsultRequest, ConsultResponse
 from app.services import consult_service
 from app.services.consult_service import ChatTurn, ConsultRateLimitError
@@ -12,8 +11,8 @@ router = APIRouter(prefix="/ai", tags=["ai"])
 
 
 @router.post("/consult", response_model=ConsultResponse)
-def consult(payload: ConsultRequest, db: Session = Depends(get_db)) -> ConsultResponse:
-    """直近30日分の日記データをコンテキストとして、Geminiに相談メッセージを送り回答を取得する。"""
+def consult(payload: ConsultRequest, db: DbSession) -> ConsultResponse:
+    """指定された日記データをコンテキストとして、Geminiに相談メッセージを送り回答を取得する。"""
     history = [ChatTurn(role=turn.role, content=turn.content) for turn in payload.history]
     try:
         reply = consult_service.generate_reply(db, payload.message, history, entry_ids=payload.entry_ids)

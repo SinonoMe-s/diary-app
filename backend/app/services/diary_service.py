@@ -13,6 +13,11 @@ from app.schemas.diary_entry import DiaryEntryCreate
 from app.services import ai_analysis_service, user_settings_service, weather_service
 
 
+def _now() -> datetime:
+    """既存SQLiteの時刻形式を保ち、サーバーのタイムゾーンに依存しない。"""
+    return datetime.now(ZoneInfo("Asia/Tokyo")).replace(tzinfo=None)
+
+
 def _resolve_mood_analysis(
     payload: DiaryEntryCreate,
 ) -> tuple[int | None, str | None, list[str] | None, str | None]:
@@ -36,14 +41,15 @@ def _resolve_mood_analysis(
 def analyze_entry(db: Session, entry: DiaryEntry) -> DiaryEntry | None:
     """保存済みの本文全体を分析する。"""
     original_text = entry.diary_text
-    analysis = ai_analysis_service.analyze_mood(original_text)
+    version = entry.updated_at
+    analysis = ai_analysis_service.summarize_day(original_text)
     if analysis is None:
         return None
+    summary, keywords = analysis
     updated = db.execute(
         update(DiaryEntry)
-        .where(DiaryEntry.id == entry.id, DiaryEntry.diary_text == original_text)
-        .values(ai_summary=analysis.summary, keywords=json.dumps(analysis.keywords, ensure_ascii=False),
-                updated_at=datetime.now())
+        .where(DiaryEntry.id == entry.id, DiaryEntry.updated_at == version, DiaryEntry.diary_text == original_text)
+        .values(ai_summary=summary, keywords=json.dumps(keywords, ensure_ascii=False), updated_at=_now())
     )
     db.commit()
     if not updated.rowcount:
@@ -81,8 +87,8 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
     存在しなければ新規レコードを作成する。
     天気・気圧、およびmood_score等のAI分析結果は、payloadで手動指定が無ければ自動取得する。
     """
-    target_date = payload.entry_date or datetime.now(ZoneInfo("Asia/Tokyo")).date()
-    now = datetime.now()
+    now = _now()
+    target_date = payload.entry_date or now.date()
     if payload.defer_analysis:
         mood_score, mood_label, keywords, ai_summary = (
             payload.mood_score, payload.mood_label, payload.keywords, payload.ai_summary
@@ -99,7 +105,7 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
     weather, pressure_hpa = payload.weather, payload.pressure_hpa
     has_explicit_weather = weather is not None or pressure_hpa is not None
     if (not has_explicit_weather and existing is None
-            and target_date == datetime.now(ZoneInfo("Asia/Tokyo")).date()):
+            and target_date == now.date()):
         weather, pressure_hpa = _resolve_weather(db, payload)
 
     if existing is not None:
@@ -193,7 +199,7 @@ def update_entry(db: Session, entry_id: int, update_data: dict[str, object]) -> 
         else:
             setattr(entry, field, value)
 
-    entry.updated_at = datetime.now()
+    entry.updated_at = _now()
     db.commit()
     db.refresh(entry)
     return entry

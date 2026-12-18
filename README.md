@@ -1,51 +1,84 @@
-# 日記×AI精神状態分析アプリ
+# 日々のノート
 
-日々の日記をAI(Gemini)が分析し、気分・天気・気圧などのデータから心身の傾向を振り返れるアプリです。
+PCでは見開き、スマートフォンでは片ページになる個人用の日記帳です。朝は睡眠だけを記録し、夜に同じ日付へ本文や気分を加えられます。
 
-## 構成
+## すぐに試す
 
-- `backend/`: FastAPI(API・DB・AI分析・天気取得)
-- `frontend/`: Streamlit(ホーム・日記・一覧・傾向・AI相談・設定の各画面)
+**このフォルダの `index.html` をブラウザで開きます。** ZIPの場合は先に展開してください。絵、罫線、操作に必要なスクリプトはこのファイルに入っています。サーバーの起動、アカウント、APIキーは不要です。
 
-## 起動方法
+1. ホームの本文に書きます。気分の数字や睡眠だけでも保存できます。日付は日本時間です。
+2. 「保存する」を押します。入力中は日付ごとに下書きを作り、保存した内容を振り返りに使います。
+3. 本文の上の日付を押すと月カレンダーが開きます。緑の印は記録、橙の印は下書きです。前日・翌日にも直接移動できます。
+4. 「振り返る」で比較項目を選び、グラフの点や日付を押すとその日を開けます。最初は「7日分の見本で試す」で操作を確認できます。見本は保存されません。
+5. 「メンター」で参照する日を選び、本文を検索します。Geminiに接続したサーバー版では、自分の質問に対して原文の引用付きで回答を受け取れます。
 
-### バックエンド(FastAPI)
+### 記録のしかた
 
-```bash
+- 気分は1〜10の整数です。タップや横ドラッグ、矢印キーで選び、同じ番号をもう一度押すと解除できます。
+- 睡眠は**起きた日**に記録します。時間と分を直接選ぶか、＋／−で15分ずつ調整します。空欄から調整すると、前回の記録、初回は7時間を基準にします。0時間も有効な記録です。
+- 当日の天気・気圧は日付の隣から記録できます。過去の日にも手入力できます。気圧の前日差には、対象内で連続した2日分の海面気圧が必要です。地点、取得元、観測時台が一致するときに当日から前日を引きます。
+- 「用件」は日記とは別に保存します。未完了の用件は今日の一覧にも表示されます。「昨日」から前日の記録や本文の抜粋を読み返せます。
+- Ctrl / ⌘ + S で保存、Ctrl / ⌘ + K で検索、Esc で集中表示やダイアログを閉じます。
+
+### 振り返りとメンター
+
+7・30・90日間と最終日を指定できます。本人が入力した気分と、睡眠・気圧・気圧の前日差・天気を比較します。区分ごとの気分の中央値と対象日数は、両方が記録された日からアプリ内で計算します。空欄や旧尺度・AI推定のスコアは本人の1〜10に変換しません。記録の重なりから因果関係は判断できません。
+
+振り返りからメンターへ移ると期間と比較項目を引き継ぎます。共有する日付は本人が選びます。下書きは含みません。選び直したり参照した本文が変わったりすると、古い回答は消えます。
+
+### 保存先とバックアップ
+
+| | 単体版 | サーバー版 |
+| --- | --- | --- |
+| 保存済みの日記・用件 | このブラウザ内 | 専用のSQLite |
+| 下書き・文字サイズ | このブラウザ内 | このブラウザ内 |
+| 外部連携 | 外部送信なし | サーバーでのキー設定と本人の操作が必要 |
+| 設定からの書き出し | JSON、CSV | JSON、CSV |
+| JSONの読み込み | 既存の記録・下書きと重なる日をスキップ | 単体版で読み込み可能 |
+
+単体版とサーバー版、異なる端末の単体版同士は自動同期されません。ファイルを移動したり、ブラウザのデータを消したりすると以前の記録を開けなくなる場合があります。プライベートブラウズや閲覧専用アプリでは保存できない場合があります。大切な記録は定期的に「設定」からバックアップしてください。
+
+JSONには保存済みの日記・用件と観測地点などが含まれます。CSVは保存済みの日記用です。どちらも暗号化されず、下書きは含みません。編集中の内容を別に残すには、ホームの「•••」からテキストで保存できます。
+
+## サーバー版を使う場合のみ
+
+Python 3.11以上の仮想環境を推奨します。リポジトリ直下から次を実行し、同じコンピューターで `http://127.0.0.1:8503/` を開きます。
+
+```sh
 cd backend
-python -m venv .venv
-.venv\Scripts\activate   # Windows
-pip install -r requirements.txt
-cp .env.example .env     # .envを作成し、下記の環境変数を設定
-uvicorn app.main:app --reload --port 8000
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8503
 ```
 
-### フロントエンド(Streamlit)
+デフォルトのDBは起動ディレクトリの `diary.db` です。既存のSQLiteを使う場合は事前にバックアップしてください。起動時に不足するテーブルと任意列を追加します。既存の気分スコアは保持されます。個人用でユーザー認証機能がないため、不特定の人がアクセスできる場所には設置しないでください。
 
-```bash
-cd frontend
-python -m venv .venv
-.venv\Scripts\activate   # Windows
-pip install -r requirements.txt
-cp .env.example .env     # .envを作成し、下記の環境変数を設定
-streamlit run app.py
+必要に応じて `backend/.env.example` を `backend/.env` にコピーします。キーをHTMLやGitに含めないでください。
+
+| 変数 | 用途 |
+| --- | --- |
+| `DATABASE_URL` | DBの接続文字列。別環境では別のファイルを指定 |
+| `GEMINI_API_KEY`、`GEMINI_MODEL` | メンターと、明示的に依頼した一日のまとめ |
+| `WEATHER_API_KEY` | OpenWeatherの現在の観測値と地域名の検索 |
+| `HOME_LOCATION_NAME`、`HOME_LATITUDE`、`HOME_LONGITUDE` | 初期地点。設定画面から変更可能 |
+
+- メンターの質問送信時には、質問と選択した保存済みの本文（各日先頭2,000文字）、日付、本人の気分、比較する項目の値をGeminiに共有します。用件や地点の専用項目は送りません。本文に含まれる個人情報にはご注意ください。出典の原文と一致しない引用は除外します。解釈の正しさは原文で確認してください。
+- ホームの「•••」で「一日のまとめ」を依頼すると、その日の保存済みの本文全体をGeminiに送ります。通常の手帳の保存ではAIを呼び出しません。
+- OpenWeatherには検索する地域名または指定した緯度・経度を送ります。現在の観測値は今日だけに使用し、観測日を確認できないときは反映しません。
+- 旧来のStreamlit起動にも対応しています。`frontend/requirements.txt` を導入し、`frontend/.env` の `API_BASE_URL` を起動中のAPIに合わせます。上の例なら `http://127.0.0.1:8503` です。`frontend` で `python -m streamlit run app.py` を実行すると同じ手帳を開けます。従来の画面は `frontend/legacy_app.py` に残しています。
+
+## 開発とテスト
+
+HTML、CSS、JavaScript、SVGの編集元は `frontend/notebook/` です。変更後にルートで `python frontend/notebook/build.py` を実行し、生成した `index.html` も一緒にコミットします。ビルドに必要なのはPython標準ライブラリだけです。
+
+```sh
+python -m pip install -r backend/requirements.txt -r frontend/requirements.txt -r tests/requirements.txt
+python -m playwright install chromium firefox
+python -m pytest -q tests/test_notebook.py
+python tests/browser_smoke.py --mode file --browser firefox
+python tests/browser_smoke.py --mode static
+python tests/browser_smoke.py --mode server --screens 1366x768 375x667
+python tests/browser_regressions.py
+python tests/streamlit_smoke.py
 ```
 
-## 環境変数
-
-### backend/.env
-
-| キー名 | 用途 |
-|---|---|
-| `DATABASE_URL` | SQLiteのDB接続文字列 |
-| `GEMINI_API_KEY` | Gemini APIキー(日記のAI分析・AI相談で使用) |
-| `WEATHER_API_KEY` | OpenWeatherMap APIキー(天気・気圧・天気予報の取得で使用) |
-| `HOME_LOCATION_NAME` | 自宅地域の初期値(地名) |
-| `HOME_LATITUDE` | 自宅地域の初期値(緯度) |
-| `HOME_LONGITUDE` | 自宅地域の初期値(経度) |
-
-### frontend/.env
-
-| キー名 | 用途 |
-|---|---|
-| `API_BASE_URL` | バックエンド(FastAPI)のベースURL |
+ブラウザテストは一時DBとテスト用ブラウザを使い、画像を `.work/checks/` に出力します。GeminiとOpenWeatherは未接続時と模擬応答をテストします。本番のAPIキーは不要です。

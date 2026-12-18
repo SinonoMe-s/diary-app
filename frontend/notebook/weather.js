@@ -28,7 +28,9 @@ function weatherModal() {
   const form = $("#weatherForm");
   const {weather, pressure, site, time} = form.elements;
   let observed = null, edited = false;
-  function invalidate() { observed = null; edited = true; }
+  let editCount = 0;
+  function invalidate() { observed = null; edited = true; editCount++; }
+  weather.onchange = () => { editCount++; };
   for (const input of [pressure,site,time]) input.oninput = invalidate;
   $("#clearWeather").onclick = () => {
     weather.value = pressure.value = site.value = time.value = "";
@@ -37,11 +39,16 @@ function weatherModal() {
   const fetchBtn = $("#fetchWeather");
   if (fetchBtn) fetchBtn.onclick = async () => {
     fetchBtn.disabled = true;
+    const before = editCount;
     const message = $("#weatherMsg");
     message.textContent = "観測値を確認しています…";
     try {
       const reading = await api("/settings/weather");
-      if (form !== $("#weatherForm")) return;
+      if (form !== $("#weatherForm") || !modal.open) return;
+      if (editCount !== before) {
+        message.textContent = "取得中に手入力した内容を残しました。";
+        return;
+      }
       if (!reading.observed_at || reading.observed_at.slice(0,10) !== day) {
         throw Error("今日の観測時刻を確認できないため、反映しませんでした。");
       }
@@ -99,6 +106,7 @@ function pageOptions() {
 function confirmErase(removeEntry) {
   const day = state.day;
   const version = revision(state.records.get(day));
+  const originalDraft = state.drafts.get(day);
   const name = removeEntry ? "記録を削除" : "下書きを破棄";
   openModal(dayText(day) + "の" + name, `<p>${removeEntry ? "この日の本文と気分・睡眠・天気の記録を削除します。元に戻せません。" :
     state.records.has(day) ? "入力中の内容を破棄し、前回保存した記録に戻します。" : "この日の入力中の内容を破棄します。"}</p>
@@ -113,19 +121,34 @@ function confirmErase(removeEntry) {
       if (removeEntry) {
         const row = state.records.get(day);
         if (!row || revision(row) !== version) throw Error("記録が変更されたため削除を中止しました。");
-        if (server) await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");
+        if (server) {
+          state.busy.add(day);
+          try {
+            await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");
+          } finally { state.busy.delete(day); }
+        }
         else {
           if (revision(readKey(keyFor("entry",day))) !== revision(row)) throw Error("別の画面で変更されました。読み直してください。");
           localStorage.removeItem(keyFor("entry",day));
         }
         useRecord(day,null);
       }
-      removeDraft(day);
+      const currentDraft = state.drafts.get(day);
+      if (currentDraft && currentDraft !== originalDraft) {
+        // 通信待ちにダイアログを閉じ、書き直した場合は新しい下書きを残す。
+        currentDraft.base = revision(state.records.get(day));
+        persistDraft(day);
+      } else removeDraft(day);
       state.errors.delete(day);
       if (btn.isConnected) closeModal();
       if (state.day === day) render();
       toast(dayText(day) + (removeEntry ? "の記録を削除しました。" : "の下書きを破棄しました。"));
-    } catch (error) { btn.disabled = false; modalError(error.message); }
+    } catch (error) {
+      btn.disabled = false;
+      if (btn.isConnected && modal.open) modalError(error.message);
+      else toast(error.message);
+      if (state.day === day) updateStatus();
+    }
   };
 }
 async function analyze(button) {

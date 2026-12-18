@@ -90,6 +90,10 @@ function modalError(message) {
 }
 function showDay(day, origin = null) {
   if (!validDay(day) || day > today() || day < earliestDay) return;
+  if (state.loadError) {
+    if (state.drafts.has(day)) return recoveryDialog(day);
+    return toast("記録を再読み込みしてから日付を選んでください。");
+  }
   const leaving = state.tab;
   closeModal();
   state.returnTo = origin || (["review","mentor"].includes(leaving) ? {tab:leaving, scroll:main.scrollTop} : null);

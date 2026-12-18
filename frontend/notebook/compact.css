@@ -187,6 +187,21 @@
 @media(max-height:510px){
   .mobileBrand,.mobileGreeting{display:none}
   :root{--nav:45px}
+  .view-home{scroll-padding-bottom:65px}
+  .saveBar{position:sticky;bottom:0;z-index:2;padding:5px 0;background:var(--paper);border-top:1px solid var(--edge)}
+  .editor{padding-bottom:0}
+  .checkIn{border-bottom:none}
+}
+@media(max-width:380px){
+  .done time{display:none}
+  .done{gap:3px}
+  .dirty span:last-child{white-space:nowrap}
+  .saveInfo{font-size:11px}
+}
+@media(max-width:860px) and (max-height:380px){
+  .writing{min-height:calc(var(--line)*3);flex-basis:calc(100dvh - 193px)}
+  .dayHead{padding:2px 0}
+  .editorTools{margin:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .conditions{display:flex;align-items:center;gap:9px}

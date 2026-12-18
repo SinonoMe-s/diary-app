@@ -90,13 +90,25 @@ function download(content, type, filename) {
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-function downloadDay() {
-  const p = editable(state.day);
-  const text = [fullDay(state.day),`気分　${p.self_mood ?? "—"}　睡眠　${sleepText(p.sleep_minutes)}`,
-    `天気　${p.weather || "—"}　気圧　${valueText(p.pressure_hpa,"pressure")}`, "",p.diary_text].join("\n");
-  download(text,"text/plain;charset=utf-8",state.day + "-日記.txt");
+function recoveryDialog(day) {
+  const page = editable(day);
+  openModal(fullDay(day) + "の下書き", `<div class="stack">
+    <p class="muted">この端末に残っている下書きです。接続が戻ったら、再読み込みして編集を続けられます。</p>
+    <p class="extract">${esc(page.diary_text || "（本文なし）")}</p>
+    <p>気分 ${page.self_mood ?? "—"}　睡眠 ${sleepText(page.sleep_minutes)}　${esc(page.weather)} ${page.pressure_hpa != null ? page.pressure_hpa + " hPa" : ""}</p>
+    <div class="buttonRow"><button class="secondary" data-cmd="drafts">下書き一覧</button>
+    <button class="primary" id="saveDraftFile">${icon("download",17)}テキストで保存</button></div></div>`);
+  $("#saveDraftFile").onclick = () => downloadDay(day);
 }
-function backup() {
+function downloadDay(day = state.day) {
+  const p = editable(day);
+  const text = [fullDay(day),`気分　${p.self_mood ?? "—"}　睡眠　${sleepText(p.sleep_minutes)}`,
+    `天気　${p.weather || "—"}　気圧　${valueText(p.pressure_hpa,"pressure")}`, "",p.diary_text].join("\n");
+  download(text,"text/plain;charset=utf-8",day + "-日記.txt");
+}
+async function backup() {
+  if (server) await loadTasks();
+  if (tasksUnavailable) return toast("用件を読み込めません。日記のみ保存する場合は「CSVで保存」をお使いください。",5500);
   const entries = sortedEntries().map(row => ({...editorFields(row),entry_date:row.entry_date,
     mood_score:row.mood_score ?? null, mood_label:row.mood_label || null, ai_summary:row.ai_summary || null,
     keywords:row.keywords || [],created_at:row.created_at,updated_at:row.updated_at}));
@@ -178,5 +190,5 @@ actions({
     for (const button of $$('[data-cmd="size"]')) button.setAttribute("aria-pressed",String(button===el));
     try { writeKey(keyFor("prefs"),state.preferences); } catch { toast("文字サイズの設定を保存できませんでした。"); }
   },
-  location:locationDialog, "download-page":downloadDay, backup, restore:()=>$("#backupFile").click(), csv:downloadCSV,
+  location:locationDialog, "download-page":()=>downloadDay(), backup, restore:()=>$("#backupFile").click(), csv:downloadCSV,
 });

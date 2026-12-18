@@ -13,7 +13,7 @@
 /* 紙面の寸法と綴じ具は画面の種類に依存させない。 */
 :root{
   color-scheme:light;
-  --ink:#283e3c; --tone:#536965; --muted:#65726d; --paper:#fffdf5; --ivory:#faf7ec;
+  --ink:#283e3c; --tone:#536965; --muted:#596b64; --paper:#fffdf5; --ivory:#faf7ec;
   --green:#245b52; --deep:#184b45; --wash:#e4eee5; --gold:#b56c32; --danger:#9b432d;
   --rule:#d3dacd; --edge:#ddd9c9; --soft:#f1efe4; --sun:#b04f3f; --sat:#496c8b;
   --serif:Georgia,"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","MS PMincho",serif;
@@ -111,7 +111,9 @@ button.today{font-size:13px;color:var(--green);padding:5px 11px;min-height:31px;
 .calendar>:nth-child(7n){color:var(--sun)}
 .dateCell{height:clamp(32px,5.12vh,59px);font:500 clamp(15px,1.2vw,19px)/1 var(--sans);position:relative;isolation:isolate}
 .dateCell span{display:grid;place-items:center;width:clamp(29px,4.3vh,46px);aspect-ratio:1;position:relative;border-radius:50%;transition:background-color .15s}
-.dateCell.outside,.dateCell:disabled{opacity:.42}
+.dateCell.outside:not(.picked){color:var(--muted);font-weight:400}
+.dateCell.outside:not(.picked) span{font-size:.86em}
+.dateCell:disabled{opacity:.47}
 .dateCell[aria-current] span{box-shadow:inset 0 0 0 1px var(--green)}
 .dateCell.picked span{background:var(--green);color:white;font-weight:600;box-shadow:0 2px 4px #12322523}
 .recorded span:after,.drafted span:before,.legend>*:before{content:"";display:inline-block;width:5px;height:5px;border-radius:100%;background:var(--green)}
@@ -158,7 +160,8 @@ button.today{font-size:13px;color:var(--green);padding:5px 11px;min-height:31px;
 #weatherButton span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .writing{position:relative;flex:1 0 calc(var(--line)*4);min-height:calc(var(--line)*4);border:0}
 #diary{display:block;resize:none;position:absolute;inset:0;border:none;padding:0 2px 0;border-radius:0;height:100%;width:100%;font-size:var(--writing-size);line-height:var(--line);font-family:var(--serif);font-weight:400;letter-spacing:.05em;background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),var(--rule) calc(var(--line) - 1px) var(--line)) local;scrollbar-width:thin;scrollbar-color:#bdd0c3 transparent;outline:none;caret-color:var(--green);word-break:break-word}
-#diary::placeholder{font-size:.94em;font-family:var(--sans);color:#7c877e;letter-spacing:.065em;opacity:1}
+#diary{height:round(down,100%,var(--line))}
+#diary::placeholder{font-size:.94em;font-family:var(--sans);color:var(--muted);letter-spacing:.065em;opacity:1}
 #diary:focus-visible{background-image:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),#c5d7cb calc(var(--line) - 1px) var(--line))}
 .editorTools{justify-content:space-between;margin:5px 0 clamp(8px,1.4vh,22px);line-height:1}
 #count,.editorTools .quiet{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -659,6 +662,21 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
 @media(max-height:510px){
   .mobileBrand,.mobileGreeting{display:none}
   :root{--nav:45px}
+  .view-home{scroll-padding-bottom:65px}
+  .saveBar{position:sticky;bottom:0;z-index:2;padding:5px 0;background:var(--paper);border-top:1px solid var(--edge)}
+  .editor{padding-bottom:0}
+  .checkIn{border-bottom:none}
+}
+@media(max-width:380px){
+  .done time{display:none}
+  .done{gap:3px}
+  .dirty span:last-child{white-space:nowrap}
+  .saveInfo{font-size:11px}
+}
+@media(max-width:860px) and (max-height:380px){
+  .writing{min-height:calc(var(--line)*3);flex-basis:calc(100dvh - 193px)}
+  .dayHead{padding:2px 0}
+  .editorTools{margin:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .conditions{display:flex;align-items:center;gap:9px}
@@ -849,7 +867,7 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
       </aside>
       <div class="binding" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <section class="leaf right">
-        <div class="mobileBrand">
+        <div class="mobileBrand" role="banner">
           <div class="brand"><span data-icon="brand"></span>日々のノート</div>
           <svg class="mobileScene" aria-hidden="true" viewBox="151 21 448 137" preserveAspectRatio="xMidYMid slice"><use href="#landscape"/></svg>
           <button class="iconButton" data-cmd="search" aria-label="日記を検索"><span data-icon="search"></span></button>
@@ -1007,6 +1025,10 @@ function modalError(message) {
 }
 function showDay(day, origin = null) {
   if (!validDay(day) || day > today() || day < earliestDay) return;
+  if (state.loadError) {
+    if (state.drafts.has(day)) return recoveryDialog(day);
+    return toast("記録を再読み込みしてから日付を選んでください。");
+  }
   const leaving = state.tab;
   closeModal();
   state.returnTo = origin || (["review","mentor"].includes(leaving) ? {tab:leaving, scroll:main.scrollTop} : null);
@@ -1129,7 +1151,11 @@ async function api(path, method = "GET", data = null) {
 }
 async function loadData() {
   if (!state.loaded) localData();
-  state.loadError = "";
+  const retry = $('[data-cmd="retry-load"]');
+  if (retry) {
+    retry.disabled = true;
+    retry.textContent = "読み込み中…";
+  }
   if (server) {
     try {
       const [rows, flags, profile] = await Promise.all([
@@ -1138,12 +1164,14 @@ async function loadData() {
       state.services = flags;
       state.profile = profile;
       state.records = new Map(rows.map(row => [row.entry_date, asRecord(row)]));
+      state.loadError = "";
     } catch (error) {
       state.loadError = error.message;
     }
   }
   state.loaded = true;
-  if (!state.loadError) await loadTasks();
+  // 用件の取得が遅くても、書き始められるようにする。
+  if (!state.loadError) loadTasks().then(refreshTaskLabel);
   for (const [day, draft] of state.drafts) {
     if (state.records.has(day) && samePage(draft.page, state.records.get(day))) removeDraft(day);
   }
@@ -1202,7 +1230,10 @@ function saveLocal(day, page, base, importing = false) {
     error.status = 409;
     throw error;
   }
-  const now = tokyo().slice(0,23);
+  // 同一ミリ秒で更新されても、別のタブで開いたときの版と区別する。
+  const clockTime = tokyo().slice(0,23);
+  const now = current?.updated_at >= clockTime
+    ? new Date(Date.parse(current.updated_at + "Z")+1).toISOString().slice(0,23) : clockTime;
   const next = {...(current || {}), ...page, entry_date:day, id:day, created_at:current?.created_at || now, updated_at:now};
   if (!importing && page.diary_text !== current?.diary_text) {
     next.keywords = [];
@@ -1284,15 +1315,16 @@ function showConflict(day) {
     <h3>新しい保存内容</h3>${compare(latest)}
     <h3>この画面の下書き</h3>${compare(draft.page)}
     <div class="buttonRow"><button class="secondary" data-cmd="use-current">下書きを破棄</button>
-    <button class="primary" data-cmd="keep-draft">下書きで上書き</button></div>`);
+    <button class="primary" data-cmd="keep-draft" data-version="${esc(revision(latest))}">下書きで上書き</button></div>`);
 }
 actions({
   save: saveCurrent,
   "retry-load": loadData,
   "conflict": () => showConflict(state.day),
-  "keep-draft": () => {
+  "keep-draft": button => {
     const draft = state.drafts.get(state.day);
     if (!draft) return;
+    if (button.dataset.version !== (revision(state.records.get(state.day)) || "")) return showConflict(state.day);
     draft.base = revision(state.records.get(state.day));
     persistDraft(state.day);
     closeModal();
@@ -1343,7 +1375,7 @@ function calendarHTML() {
   const total = offset + +shift(next,-1).slice(8);
   const days = Math.max(35, Math.ceil(total/7)*7);
   let html = `<div class="calendarHead">
-    <button class="monthName" data-cmd="pick-month" aria-label="年月を選ぶ">
+    <button class="monthName" data-cmd="pick-month" aria-label="${first.slice(0,4)}年${+first.slice(5,7)}月、年月を選ぶ">
       <span>${first.slice(0,4)}年</span> <b>${+first.slice(5,7)}</b>月${icon("down", 15)}
     </button>
     <div class="monthMoves">
@@ -1451,7 +1483,7 @@ function dayHeader() {
     </div>
     <div class="dayTools">
       ${!isToday ? `<button class="today" data-cmd="today">今日</button>` : ""}
-      <button id="weatherButton" class="quiet" data-cmd="weather" aria-label="天気・気圧を記録">${weatherLabel(editable(day))}</button>
+      <button id="weatherButton" class="quiet" data-cmd="weather" title="天気・気圧を記録">${weatherLabel(editable(day))}</button>
     </div>
   </div>`;
 }
@@ -1544,8 +1576,8 @@ function updateStatus() {
   button.disabled = pending || Boolean(state.loadError);
   button.innerHTML = pending ? "保存中…" : `${icon("check",18)}${saved && draft ? "更新する" : "保存する"}`;
   $("#saveStatus").innerHTML = draft
-    ? `<span class="dirty">${esc(stamp)} ・ ${unsynced.has(day) ? "下書き未保存" : "下書き保存済み"}</span>`
-    : saved ? `<span class="done">${icon("check",15)}${esc(stamp)} ・ 保存済み ${esc((saved.updated_at || "").slice(11,16))}</span>`
+    ? `<span class="dirty">${esc(stamp)}<span> ・ </span><span>${unsynced.has(day) ? "下書き未保存" : "下書き保存済み"}</span></span>`
+    : saved ? `<span class="done">${icon("check",15)}<span>${esc(stamp)} ・ 保存済み</span><time>${esc((saved.updated_at || "").slice(11,16))}</time></span>`
     : `<span class="unsaved">${icon("bookmark",15)}${esc(stamp)}の記録</span>`;
   let msg = state.errors.get(day);
   if (volatileStorage || unsynced.size) msg ||= "この端末に下書きを保存できません。";
@@ -1573,7 +1605,10 @@ function syncMeasures() {
     repeat.innerHTML = '前回<span>の' + sleepText(previous.sleep_minutes) + '</span>';
     repeat.title = repeat.ariaLabel = dayText(previous.entry_date) + "と同じ" + sleepText(previous.sleep_minutes) + "を入力";
   }
-  $("#weatherButton").innerHTML = weatherLabel(page);
+  const weather = $("#weatherButton");
+  weather.innerHTML = weatherLabel(page);
+  const values = $$(".conditions span",weather).map(el=>el.textContent);
+  weather.setAttribute("aria-label", values[0]==="天気・気圧" ? "天気・気圧を記録" : [...values, "天気・気圧を記録"].join("、"));
 }
 function bindMood() {
   const track = $("#moodTrack");
@@ -1681,7 +1716,9 @@ function weatherModal() {
   const form = $("#weatherForm");
   const {weather, pressure, site, time} = form.elements;
   let observed = null, edited = false;
-  function invalidate() { observed = null; edited = true; }
+  let editCount = 0;
+  function invalidate() { observed = null; edited = true; editCount++; }
+  weather.onchange = () => { editCount++; };
   for (const input of [pressure,site,time]) input.oninput = invalidate;
   $("#clearWeather").onclick = () => {
     weather.value = pressure.value = site.value = time.value = "";
@@ -1690,11 +1727,16 @@ function weatherModal() {
   const fetchBtn = $("#fetchWeather");
   if (fetchBtn) fetchBtn.onclick = async () => {
     fetchBtn.disabled = true;
+    const before = editCount;
     const message = $("#weatherMsg");
     message.textContent = "観測値を確認しています…";
     try {
       const reading = await api("/settings/weather");
-      if (form !== $("#weatherForm")) return;
+      if (form !== $("#weatherForm") || !modal.open) return;
+      if (editCount !== before) {
+        message.textContent = "取得中に手入力した内容を残しました。";
+        return;
+      }
       if (!reading.observed_at || reading.observed_at.slice(0,10) !== day) {
         throw Error("今日の観測時刻を確認できないため、反映しませんでした。");
       }
@@ -1752,6 +1794,7 @@ function pageOptions() {
 function confirmErase(removeEntry) {
   const day = state.day;
   const version = revision(state.records.get(day));
+  const originalDraft = state.drafts.get(day);
   const name = removeEntry ? "記録を削除" : "下書きを破棄";
   openModal(dayText(day) + "の" + name, `<p>${removeEntry ? "この日の本文と気分・睡眠・天気の記録を削除します。元に戻せません。" :
     state.records.has(day) ? "入力中の内容を破棄し、前回保存した記録に戻します。" : "この日の入力中の内容を破棄します。"}</p>
@@ -1766,19 +1809,34 @@ function confirmErase(removeEntry) {
       if (removeEntry) {
         const row = state.records.get(day);
         if (!row || revision(row) !== version) throw Error("記録が変更されたため削除を中止しました。");
-        if (server) await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");
+        if (server) {
+          state.busy.add(day);
+          try {
+            await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");
+          } finally { state.busy.delete(day); }
+        }
         else {
           if (revision(readKey(keyFor("entry",day))) !== revision(row)) throw Error("別の画面で変更されました。読み直してください。");
           localStorage.removeItem(keyFor("entry",day));
         }
         useRecord(day,null);
       }
-      removeDraft(day);
+      const currentDraft = state.drafts.get(day);
+      if (currentDraft && currentDraft !== originalDraft) {
+        // 通信待ちにダイアログを閉じ、書き直した場合は新しい下書きを残す。
+        currentDraft.base = revision(state.records.get(day));
+        persistDraft(day);
+      } else removeDraft(day);
       state.errors.delete(day);
       if (btn.isConnected) closeModal();
       if (state.day === day) render();
       toast(dayText(day) + (removeEntry ? "の記録を削除しました。" : "の下書きを破棄しました。"));
-    } catch (error) { btn.disabled = false; modalError(error.message); }
+    } catch (error) {
+      btn.disabled = false;
+      if (btn.isConnected && modal.open) modalError(error.message);
+      else toast(error.message);
+      if (state.day === day) updateStatus();
+    }
   };
 }
 async function analyze(button) {
@@ -2591,13 +2649,25 @@ function download(content, type, filename) {
   link.click();
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
-function downloadDay() {
-  const p = editable(state.day);
-  const text = [fullDay(state.day),`気分　${p.self_mood ?? "—"}　睡眠　${sleepText(p.sleep_minutes)}`,
-    `天気　${p.weather || "—"}　気圧　${valueText(p.pressure_hpa,"pressure")}`, "",p.diary_text].join("\n");
-  download(text,"text/plain;charset=utf-8",state.day + "-日記.txt");
+function recoveryDialog(day) {
+  const page = editable(day);
+  openModal(fullDay(day) + "の下書き", `<div class="stack">
+    <p class="muted">この端末に残っている下書きです。接続が戻ったら、再読み込みして編集を続けられます。</p>
+    <p class="extract">${esc(page.diary_text || "（本文なし）")}</p>
+    <p>気分 ${page.self_mood ?? "—"}　睡眠 ${sleepText(page.sleep_minutes)}　${esc(page.weather)} ${page.pressure_hpa != null ? page.pressure_hpa + " hPa" : ""}</p>
+    <div class="buttonRow"><button class="secondary" data-cmd="drafts">下書き一覧</button>
+    <button class="primary" id="saveDraftFile">${icon("download",17)}テキストで保存</button></div></div>`);
+  $("#saveDraftFile").onclick = () => downloadDay(day);
 }
-function backup() {
+function downloadDay(day = state.day) {
+  const p = editable(day);
+  const text = [fullDay(day),`気分　${p.self_mood ?? "—"}　睡眠　${sleepText(p.sleep_minutes)}`,
+    `天気　${p.weather || "—"}　気圧　${valueText(p.pressure_hpa,"pressure")}`, "",p.diary_text].join("\n");
+  download(text,"text/plain;charset=utf-8",day + "-日記.txt");
+}
+async function backup() {
+  if (server) await loadTasks();
+  if (tasksUnavailable) return toast("用件を読み込めません。日記のみ保存する場合は「CSVで保存」をお使いください。",5500);
   const entries = sortedEntries().map(row => ({...editorFields(row),entry_date:row.entry_date,
     mood_score:row.mood_score ?? null, mood_label:row.mood_label || null, ai_summary:row.ai_summary || null,
     keywords:row.keywords || [],created_at:row.created_at,updated_at:row.updated_at}));
@@ -2679,7 +2749,7 @@ actions({
     for (const button of $$('[data-cmd="size"]')) button.setAttribute("aria-pressed",String(button===el));
     try { writeKey(keyFor("prefs"),state.preferences); } catch { toast("文字サイズの設定を保存できませんでした。"); }
   },
-  location:locationDialog, "download-page":downloadDay, backup, restore:()=>$("#backupFile").click(), csv:downloadCSV,
+  location:locationDialog, "download-page":()=>downloadDay(), backup, restore:()=>$("#backupFile").click(), csv:downloadCSV,
 });
 
 function render() {
@@ -2771,6 +2841,8 @@ function checkDay() {
   if (state.tab === "home" && $("#diary")) {
     const tools = $(".dayHead");
     if (tools) tools.outerHTML = dayHeader();
+    syncMeasures();
+    refreshTaskLabel();
     if ($("#mobilePrompt")) $("#mobilePrompt").textContent = fullDay(state.day) + "の記録";
     $("#diary").placeholder = "この日のことを書く…";
     updateStatus();

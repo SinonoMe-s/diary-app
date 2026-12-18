@@ -9,7 +9,6 @@ from urllib.parse import urlsplit
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
-
 from config import API_BASE_URL
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,8 +43,11 @@ def request_api(message: dict[str, Any]) -> dict[str, Any]:
         return {"status": 400}
     try:
         reply = requests.request(
-            method, API_BASE_URL.rstrip("/") + path, json=message.get("data"),
-            timeout=(3, 36), allow_redirects=False,
+            method,
+            API_BASE_URL.rstrip("/") + path,
+            json=message.get("data"),
+            timeout=(3, 36),
+            allow_redirects=False,
         )
         return {"status": reply.status_code, "body": reply.json() if reply.content else None}
     except (requests.RequestException, ValueError):

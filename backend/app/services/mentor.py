@@ -3,7 +3,7 @@
 import json
 import re
 from datetime import date, timedelta
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 
 import httpx
 from pydantic import ValidationError
@@ -14,7 +14,7 @@ from app.config import get_settings
 from app.constants import DEFAULT_USER_ID
 from app.models.diary_entry import DiaryEntry
 from app.schemas.notebook import MentorInput, MentorResponse
-from app.services.consult_service import GEMINI_API_URL, ConsultRateLimitError
+from app.services.consult_service import ConsultRateLimitError
 from app.services.notebook import ChangedPage
 
 INSTRUCTION = """あなたは日記の読み返しを手伝う聞き手です。やさしい日本語で質問に答えます。
@@ -32,11 +32,16 @@ def pressure_delta(row: DiaryEntry, previous: DiaryEntry | None) -> float | None
     """画面と同じ条件で、AIに渡す値を計算する。地点や時刻は共有しない。"""
     if previous is None or row.entry_date - previous.entry_date != timedelta(days=1):
         return None
-    if not all(r.pressure_hpa is not None and r.pressure_site and r.pressure_time
-               and r.pressure_source for r in (row, previous)):
+    if not all(
+        r.pressure_hpa is not None and r.pressure_site and r.pressure_time and r.pressure_source
+        for r in (row, previous)
+    ):
         return None
-    if (row.pressure_site != previous.pressure_site or row.pressure_source != previous.pressure_source
-            or row.pressure_time[:2] != previous.pressure_time[:2]):
+    if (
+        row.pressure_site != previous.pressure_site
+        or row.pressure_source != previous.pressure_source
+        or row.pressure_time[:2] != previous.pressure_time[:2]
+    ):
         return None
     value = Decimal(str(row.pressure_hpa)) - Decimal(str(previous.pressure_hpa))
     return float(value.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
@@ -45,9 +50,13 @@ def pressure_delta(row: DiaryEntry, previous: DiaryEntry | None) -> float | None
 def answer(db: Session, payload: MentorInput) -> MentorResponse:
     """版を照合し、外部への送信を選択範囲内に限定する。"""
     versions = {source.id: source.updated_at for source in payload.sources}
-    rows = list(db.scalars(select(DiaryEntry).where(
-        DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.id.in_(versions)
-    ).order_by(DiaryEntry.entry_date)))
+    rows = list(
+        db.scalars(
+            select(DiaryEntry)
+            .where(DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.id.in_(versions))
+            .order_by(DiaryEntry.entry_date)
+        )
+    )
     if len(rows) != len(versions) or any(versions[r.id] != r.updated_at for r in rows):
         raise ChangedPage()
     excerpts = {r.entry_date: r.diary_text[:2000] for r in rows if r.diary_text.strip()}
@@ -67,20 +76,25 @@ def answer(db: Session, payload: MentorInput) -> MentorResponse:
             "weather": row.weather,
         }[payload.metric]
         return {
-            "day": row.entry_date.isoformat(), "diary": excerpts[row.entry_date],
-            "気分（本人・1〜10）": row.self_mood, "比較項目の値": metric,
+            "day": row.entry_date.isoformat(),
+            "diary": excerpts[row.entry_date],
+            "気分（本人・1〜10）": row.self_mood,
+            "比較項目の値": metric,
         }
 
     data = {
         "質問": payload.question,
-        "比較項目": {"sleep": "睡眠（分）", "pressure": "気圧（hPa）",
-                 "delta": "気圧の前日差（hPa、比較可能な場合だけ当日から前日を引いた値）",
-                 "weather": "天気"}[payload.metric],
+        "比較項目": {
+            "sleep": "睡眠（分）",
+            "pressure": "気圧（hPa）",
+            "delta": "気圧の前日差（hPa、比較可能な場合だけ当日から前日を引いた値）",
+            "weather": "天気",
+        }[payload.metric],
         "日記": [source_record(r) for r in rows if r.entry_date in excerpts],
     }
     try:
         response = httpx.post(
-            GEMINI_API_URL,
+            get_settings().gemini_url,
             headers={"x-goog-api-key": key},
             json={
                 "system_instruction": {"parts": [{"text": INSTRUCTION}]},
@@ -99,9 +113,13 @@ def answer(db: Session, payload: MentorInput) -> MentorResponse:
     points = []
     cited: set[date] = set()
     for point in parsed.points:
-        if (point.day in cited or not point.quote.strip() or not point.note.strip()
-                or point.quote not in excerpts.get(point.day, "")
-                or re.search(r"[0-9０-９]", point.note)):
+        if (
+            point.day in cited
+            or not point.quote.strip()
+            or not point.note.strip()
+            or point.quote not in excerpts.get(point.day, "")
+            or re.search(r"[0-9０-９]", point.note)
+        ):
             continue
         cited.add(point.day)
         points.append(point)

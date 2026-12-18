@@ -1,7 +1,7 @@
 /* 紙面の寸法と綴じ具は画面の種類に依存させない。 */
 :root{
   color-scheme:light;
-  --ink:#283e3c; --tone:#536965; --muted:#65726d; --paper:#fffdf5; --ivory:#faf7ec;
+  --ink:#283e3c; --tone:#536965; --muted:#596b64; --paper:#fffdf5; --ivory:#faf7ec;
   --green:#245b52; --deep:#184b45; --wash:#e4eee5; --gold:#b56c32; --danger:#9b432d;
   --rule:#d3dacd; --edge:#ddd9c9; --soft:#f1efe4; --sun:#b04f3f; --sat:#496c8b;
   --serif:Georgia,"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","MS PMincho",serif;
@@ -99,7 +99,9 @@ button.today{font-size:13px;color:var(--green);padding:5px 11px;min-height:31px;
 .calendar>:nth-child(7n){color:var(--sun)}
 .dateCell{height:clamp(32px,5.12vh,59px);font:500 clamp(15px,1.2vw,19px)/1 var(--sans);position:relative;isolation:isolate}
 .dateCell span{display:grid;place-items:center;width:clamp(29px,4.3vh,46px);aspect-ratio:1;position:relative;border-radius:50%;transition:background-color .15s}
-.dateCell.outside,.dateCell:disabled{opacity:.42}
+.dateCell.outside:not(.picked){color:var(--muted);font-weight:400}
+.dateCell.outside:not(.picked) span{font-size:.86em}
+.dateCell:disabled{opacity:.47}
 .dateCell[aria-current] span{box-shadow:inset 0 0 0 1px var(--green)}
 .dateCell.picked span{background:var(--green);color:white;font-weight:600;box-shadow:0 2px 4px #12322523}
 .recorded span:after,.drafted span:before,.legend>*:before{content:"";display:inline-block;width:5px;height:5px;border-radius:100%;background:var(--green)}

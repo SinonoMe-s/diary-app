@@ -87,6 +87,8 @@ function checkDay() {
   if (state.tab === "home" && $("#diary")) {
     const tools = $(".dayHead");
     if (tools) tools.outerHTML = dayHeader();
+    syncMeasures();
+    refreshTaskLabel();
     if ($("#mobilePrompt")) $("#mobilePrompt").textContent = fullDay(state.day) + "の記録";
     $("#diary").placeholder = "この日のことを書く…";
     updateStatus();

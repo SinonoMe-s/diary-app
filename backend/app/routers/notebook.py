@@ -3,14 +3,13 @@
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete
-from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.constants import DEFAULT_USER_ID
-from app.database import get_db
 from app.models.diary_entry import DiaryEntry
+from app.routers import DbSession
 from app.schemas.diary_entry import DiaryEntryResponse
 from app.schemas.notebook import MentorInput, MentorResponse, PageInput
 from app.services import mentor, notebook
@@ -28,7 +27,7 @@ def services() -> dict[str, bool]:
 
 
 @router.put("/pages/{day}", response_model=DiaryEntryResponse)
-def save_page(day: date, payload: PageInput, db: Session = Depends(get_db)) -> DiaryEntryResponse:
+def save_page(day: date, payload: PageInput, db: DbSession) -> DiaryEntryResponse:
     """日本時間の日付を使い、未来のページへの誤記を防ぐ。"""
     if day > datetime.now(ZoneInfo("Asia/Tokyo")).date():
         raise HTTPException(422, "未来の日付には保存できません。")
@@ -39,12 +38,15 @@ def save_page(day: date, payload: PageInput, db: Session = Depends(get_db)) -> D
 
 
 @router.delete("/pages/{day}", status_code=204)
-def erase_page(day: date, version: datetime, db: Session = Depends(get_db)) -> None:
+def erase_page(day: date, version: datetime, db: DbSession) -> None:
     """確認時から変更のないページだけを削除する。"""
-    result = db.execute(delete(DiaryEntry).where(
-        DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.entry_date == day,
-        DiaryEntry.updated_at == version,
-    ))
+    result = db.execute(
+        delete(DiaryEntry).where(
+            DiaryEntry.user_id == DEFAULT_USER_ID,
+            DiaryEntry.entry_date == day,
+            DiaryEntry.updated_at == version,
+        )
+    )
     if not result.rowcount:
         db.rollback()
         raise HTTPException(409, CONFLICT)
@@ -52,7 +54,7 @@ def erase_page(day: date, version: datetime, db: Session = Depends(get_db)) -> N
 
 
 @router.post("/mentor", response_model=MentorResponse)
-def ask_mentor(payload: MentorInput, db: Session = Depends(get_db)) -> MentorResponse:
+def ask_mentor(payload: MentorInput, db: DbSession) -> MentorResponse:
     """参照する日記とその版を送信前に確認する。"""
     try:
         return mentor.answer(db, payload)

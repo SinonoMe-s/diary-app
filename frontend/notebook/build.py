@@ -3,8 +3,22 @@
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SCRIPTS = ("icons", "core", "storage", "calendar", "editor", "weather", "stats", "metric-plot",
-           "review", "example", "mentor", "tasks", "settings", "app")
+SCRIPTS = (
+    "icons",
+    "core",
+    "storage",
+    "calendar",
+    "editor",
+    "weather",
+    "stats",
+    "metric-plot",
+    "review",
+    "example",
+    "mentor",
+    "tasks",
+    "settings",
+    "app",
+)
 STYLES = ("book", "editor", "pages", "compact")
 
 

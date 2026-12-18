@@ -35,7 +35,7 @@ function calendarHTML() {
   const total = offset + +shift(next,-1).slice(8);
   const days = Math.max(35, Math.ceil(total/7)*7);
   let html = `<div class="calendarHead">
-    <button class="monthName" data-cmd="pick-month" aria-label="年月を選ぶ">
+    <button class="monthName" data-cmd="pick-month" aria-label="${first.slice(0,4)}年${+first.slice(5,7)}月、年月を選ぶ">
       <span>${first.slice(0,4)}年</span> <b>${+first.slice(5,7)}</b>月${icon("down", 15)}
     </button>
     <div class="monthMoves">

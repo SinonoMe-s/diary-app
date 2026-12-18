@@ -20,7 +20,7 @@ def render() -> None:
         st.error("参照する日記を読み込めませんでした。")
         return
     by_date = {entry["entry_date"]: entry for entry in entries}
-    dates = st.multiselect("相談に共有する日記", list(by_date), default=list(by_date), key=f"mentor_days_{days}")
+    dates = st.multiselect("相談に共有する日記", list(by_date), default=[], key=f"mentor_days_{days}")
     selected = [by_date[day] for day in dates]
     st.caption("送信すると、選択した日記の抜粋と記録が Gemini に共有されます。")
 

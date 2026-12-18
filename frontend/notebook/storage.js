@@ -84,7 +84,11 @@ async function api(path, method = "GET", data = null) {
 }
 async function loadData() {
   if (!state.loaded) localData();
-  state.loadError = "";
+  const retry = $('[data-cmd="retry-load"]');
+  if (retry) {
+    retry.disabled = true;
+    retry.textContent = "読み込み中…";
+  }
   if (server) {
     try {
       const [rows, flags, profile] = await Promise.all([
@@ -93,12 +97,14 @@ async function loadData() {
       state.services = flags;
       state.profile = profile;
       state.records = new Map(rows.map(row => [row.entry_date, asRecord(row)]));
+      state.loadError = "";
     } catch (error) {
       state.loadError = error.message;
     }
   }
   state.loaded = true;
-  if (!state.loadError) await loadTasks();
+  // 用件の取得が遅くても、書き始められるようにする。
+  if (!state.loadError) loadTasks().then(refreshTaskLabel);
   for (const [day, draft] of state.drafts) {
     if (state.records.has(day) && samePage(draft.page, state.records.get(day))) removeDraft(day);
   }
@@ -157,7 +163,10 @@ function saveLocal(day, page, base, importing = false) {
     error.status = 409;
     throw error;
   }
-  const now = tokyo().slice(0,23);
+  // 同一ミリ秒で更新されても、別のタブで開いたときの版と区別する。
+  const clockTime = tokyo().slice(0,23);
+  const now = current?.updated_at >= clockTime
+    ? new Date(Date.parse(current.updated_at + "Z")+1).toISOString().slice(0,23) : clockTime;
   const next = {...(current || {}), ...page, entry_date:day, id:day, created_at:current?.created_at || now, updated_at:now};
   if (!importing && page.diary_text !== current?.diary_text) {
     next.keywords = [];
@@ -239,15 +248,16 @@ function showConflict(day) {
     <h3>新しい保存内容</h3>${compare(latest)}
     <h3>この画面の下書き</h3>${compare(draft.page)}
     <div class="buttonRow"><button class="secondary" data-cmd="use-current">下書きを破棄</button>
-    <button class="primary" data-cmd="keep-draft">下書きで上書き</button></div>`);
+    <button class="primary" data-cmd="keep-draft" data-version="${esc(revision(latest))}">下書きで上書き</button></div>`);
 }
 actions({
   save: saveCurrent,
   "retry-load": loadData,
   "conflict": () => showConflict(state.day),
-  "keep-draft": () => {
+  "keep-draft": button => {
     const draft = state.drafts.get(state.day);
     if (!draft) return;
+    if (button.dataset.version !== (revision(state.records.get(state.day)) || "")) return showConflict(state.day);
     draft.base = revision(state.records.get(state.day));
     persistDraft(state.day);
     closeModal();

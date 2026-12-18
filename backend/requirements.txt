@@ -4,3 +4,4 @@ sqlalchemy
 pydantic-settings
 python-dotenv
 httpx
+tzdata; sys_platform == "win32"

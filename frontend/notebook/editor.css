@@ -16,7 +16,8 @@
 #weatherButton span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .writing{position:relative;flex:1 0 calc(var(--line)*4);min-height:calc(var(--line)*4);border:0}
 #diary{display:block;resize:none;position:absolute;inset:0;border:none;padding:0 2px 0;border-radius:0;height:100%;width:100%;font-size:var(--writing-size);line-height:var(--line);font-family:var(--serif);font-weight:400;letter-spacing:.05em;background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),var(--rule) calc(var(--line) - 1px) var(--line)) local;scrollbar-width:thin;scrollbar-color:#bdd0c3 transparent;outline:none;caret-color:var(--green);word-break:break-word}
-#diary::placeholder{font-size:.94em;font-family:var(--sans);color:#7c877e;letter-spacing:.065em;opacity:1}
+#diary{height:round(down,100%,var(--line))}
+#diary::placeholder{font-size:.94em;font-family:var(--sans);color:var(--muted);letter-spacing:.065em;opacity:1}
 #diary:focus-visible{background-image:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),#c5d7cb calc(var(--line) - 1px) var(--line))}
 .editorTools{justify-content:space-between;margin:5px 0 clamp(8px,1.4vh,22px);line-height:1}
 #count,.editorTools .quiet{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}

@@ -2,18 +2,21 @@
 
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, HTTPException, status
 
-from app.database import get_db
-from app.schemas.diary_entry import DiaryEntryCreate, DiaryEntryResponse, DiaryEntryUpdate
+from app.routers import DbSession
+from app.schemas.diary_entry import (
+    DiaryEntryCreate,
+    DiaryEntryResponse,
+    DiaryEntryUpdate,
+)
 from app.services import diary_service
 
 router = APIRouter(prefix="/entries", tags=["entries"])
 
 
 @router.post("", response_model=DiaryEntryResponse, status_code=status.HTTP_201_CREATED)
-def create_entry(payload: DiaryEntryCreate, db: Session = Depends(get_db)) -> DiaryEntryResponse:
+def create_entry(payload: DiaryEntryCreate, db: DbSession) -> DiaryEntryResponse:
     """日記を保存する。同日の既存エントリーがあれば追記としてまとめる。"""
     entry = diary_service.create_or_append_entry(db, payload)
     return DiaryEntryResponse.model_validate(entry)
@@ -21,9 +24,9 @@ def create_entry(payload: DiaryEntryCreate, db: Session = Depends(get_db)) -> Di
 
 @router.get("", response_model=list[DiaryEntryResponse])
 def list_entries(
+    db: DbSession,
     start_date: date | None = None,
     end_date: date | None = None,
-    db: Session = Depends(get_db),
 ) -> list[DiaryEntryResponse]:
     """日記一覧を日付降順で取得する。start_date/end_dateクエリパラメータで期間を絞り込める。"""
     entries = diary_service.get_entries(db, start_date=start_date, end_date=end_date)
@@ -31,7 +34,7 @@ def list_entries(
 
 
 @router.get("/{entry_id}", response_model=DiaryEntryResponse)
-def get_entry(entry_id: int, db: Session = Depends(get_db)) -> DiaryEntryResponse:
+def get_entry(entry_id: int, db: DbSession) -> DiaryEntryResponse:
     """IDを指定して日記エントリーを1件取得する。"""
     entry = diary_service.get_entry_by_id(db, entry_id)
     if entry is None:
@@ -40,7 +43,7 @@ def get_entry(entry_id: int, db: Session = Depends(get_db)) -> DiaryEntryRespons
 
 
 @router.put("/{entry_id}", response_model=DiaryEntryResponse)
-def update_entry(entry_id: int, payload: DiaryEntryUpdate, db: Session = Depends(get_db)) -> DiaryEntryResponse:
+def update_entry(entry_id: int, payload: DiaryEntryUpdate, db: DbSession) -> DiaryEntryResponse:
     """日記エントリーを部分更新する(睡眠時間の後追い入力など)。リクエストで指定したフィールドのみ更新される。"""
     update_data = payload.model_dump(exclude_unset=True)
     if "diary_text" in update_data and update_data["diary_text"] is None:
@@ -52,7 +55,7 @@ def update_entry(entry_id: int, payload: DiaryEntryUpdate, db: Session = Depends
 
 
 @router.delete("/{entry_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_entry(entry_id: int, db: Session = Depends(get_db)) -> None:
+def delete_entry(entry_id: int, db: DbSession) -> None:
     """日記エントリーを削除する。"""
     deleted = diary_service.delete_entry(db, entry_id)
     if not deleted:
@@ -60,7 +63,7 @@ def delete_entry(entry_id: int, db: Session = Depends(get_db)) -> None:
 
 
 @router.post("/{entry_id}/analysis", response_model=DiaryEntryResponse)
-def analyze_entry(entry_id: int, version: datetime | None = None, db: Session = Depends(get_db)) -> DiaryEntryResponse:
+def analyze_entry(entry_id: int, db: DbSession, version: datetime | None = None) -> DiaryEntryResponse:
     """日記本文をまとめて分析する。"""
     entry = diary_service.get_entry_by_id(db, entry_id)
     if entry is None:
@@ -71,5 +74,7 @@ def analyze_entry(entry_id: int, version: datetime | None = None, db: Session = 
         raise HTTPException(status_code=422, detail="本文のある日を選んでください。")
     analyzed = diary_service.analyze_entry(db, entry)
     if analyzed is None:
-        raise HTTPException(status_code=503, detail="分析を作成できませんでした。少し待って再度お試しください。")
+        raise HTTPException(
+            status_code=503, detail="分析を作成できませんでした。少し待って再度お試しください。"
+        )
     return DiaryEntryResponse.model_validate(analyzed)

@@ -5,6 +5,7 @@
 
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,7 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./diary.db"
     gemini_api_key: str | None = None
+    gemini_model: str = Field("gemini-2.5-flash", pattern=r"^[a-zA-Z0-9._-]+$")
     weather_api_key: str | None = None
     home_location_name: str | None = None
     home_latitude: float | None = None
@@ -24,6 +26,11 @@ class Settings(BaseSettings):
         extra="ignore",
         env_ignore_empty=True,  # .envで未設定(空文字)の項目はNone扱いにする
     )
+
+    @property
+    def gemini_url(self) -> str:
+        """モデル名だけを変更できるようにし、送信先は固定する。"""
+        return f"https://generativelanguage.googleapis.com/v1beta/models/{self.gemini_model}:generateContent"
 
 
 @lru_cache

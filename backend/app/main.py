@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 
 from app.database import engine, initialize_database
-from app.routers import ai, auth, entries, notebook, settings, tasks
+from app.routers import ai, auth, entries, google_login, notebook, settings, tasks
 
 # 必要なテーブルと互換性のある任意列を追加する。
 initialize_database(engine)
@@ -16,6 +16,7 @@ initialize_database(engine)
 app = FastAPI(title="日々のノート API", version="0.2.0")
 
 app.include_router(auth.router)
+app.include_router(google_login.router)
 app.include_router(entries.router)
 app.include_router(settings.router)
 app.include_router(ai.router)
@@ -41,6 +42,9 @@ async def private_responses(
     """本文や観測地点などをHTTPキャッシュに残さない。"""
     response = await call_next(request)
     response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
     response.headers["Referrer-Policy"] = "no-referrer"
     return response
 

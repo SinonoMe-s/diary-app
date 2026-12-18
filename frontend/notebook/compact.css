@@ -263,3 +263,6 @@ body.locked{overflow:auto;padding:16px}
 #loginPanel input{font-size:16px}
 #loginPanel .danger:empty{display:none}
 #switchAuth{width:100%}
+#loginPanel>button{display:block;width:100%;margin-top:6px}
+#loginPanel>button[hidden]{display:none}
+#issuedCode{display:block;overflow-wrap:anywhere;font:600 18px/1.6 monospace;user-select:all;padding:12px;background:var(--paper)}

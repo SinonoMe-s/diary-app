@@ -3,7 +3,11 @@ function renderSettings() {
   const size = state.preferences.size || "medium";
   main.innerHTML = `<div class="settingsContent">
     <h1>設定</h1>
-    ${account ? `<div class="settingSection"><div class="settingLine"><b>${esc(account.username)}</b><button class="secondary" data-cmd="logout">ログアウト</button></div><p class="muted">下書きはこのタブだけに残ります。タブを閉じる前やログアウト前に保存してください。${server?"ログインは12時間有効です。":"再読み込み時には再ログインが必要です。"}</p></div>` : '<button class="secondary" data-cmd="leave-guest">ログイン画面へ</button>'}
+    ${account ? `<div class="settingSection"><div class="settingLine"><b>${account.username.startsWith("google:")?"Google アカウント":esc(account.username)}</b><button class="secondary" data-cmd="logout">ログアウト</button></div><p class="muted">下書きはこのタブだけに残ります。タブを閉じる前やログアウト前に保存してください。${server?"最終利用から30日間有効です。共有端末では必ずログアウトしてください。":"再読み込み時には再ログインが必要です。"}</p>
+      <div class="buttonRow leftButtons">
+      ${account.username.startsWith("google:")?"":'<button class="secondary" data-cmd="recovery">復旧コードを発行</button>'}
+      ${server?'<button class="quiet" data-cmd="logout-all">全端末でログアウト</button>':""}</div>
+      <p class="hint">${account.username.startsWith("google:")?"ログインの復旧は Google で行います。":"パスワードを忘れた場合に備え、復旧コードを別の安全な場所に保管してください。"}</p></div>` : '<button class="secondary" data-cmd="leave-guest">ログイン画面へ</button>'}
     <div class="settingSection">
       <div class="subhead"><h2>本文の文字サイズ</h2></div>
       <div class="segment size" role="group" aria-label="本文の文字サイズ">

@@ -3,22 +3,26 @@
 let vault = null;
 const encoder = new TextEncoder();
 const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
-async function unlockLocal(name,password,create) {
+let issueLocalRecovery;
+async function vaultKey(password,salt,exportable=false) {
+  const seed=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt},seed,
+    {name:"AES-GCM",length:256},exportable,["encrypt","decrypt"]);
+}
+async function unlockLocal(name,password,create,resetCode="") {
   if(!crypto.subtle) throw Error("暗号化に対応したブラウザで開いてください。");
   const storageKey="hibi.private.v1:"+name;
   const raw=localStorage.getItem(storageKey);
   if(create && raw)throw Error("このユーザー名は使われています。");
   const denied="ユーザー名またはパスワードを確認してください。";
   if(!create && !raw)throw Error(denied);
-  const salt=raw ? new Uint8Array(JSON.parse(raw).salt) : randomBytes(16);
-  const seed=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveKey"]);
-  const key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt},seed,
-    {name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  const salt=raw && !resetCode ? new Uint8Array(JSON.parse(raw).salt) : randomBytes(16);
+  const key=await vaultKey(password,salt);
   const config=iv=>({name:"AES-GCM",iv,additionalData:encoder.encode(storageKey)});
-  async function read(raw) {
+  async function read(raw,reader=key) {
     const record=JSON.parse(raw);
     const bytes=Uint8Array.from(atob(record.data),c=>c.charCodeAt(0));
-    const clear=await crypto.subtle.decrypt(config(new Uint8Array(record.iv)),key,bytes);
+    const clear=await crypto.subtle.decrypt(config(new Uint8Array(record.iv)),reader,bytes);
     return JSON.parse(new TextDecoder().decode(clear));
   }
   async function commit(data,base) {
@@ -27,8 +31,31 @@ async function unlockLocal(name,password,create) {
     let binary="";
     for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
     if(localStorage.getItem(storageKey)!==base)throw Error("別のタブで変更されました。再試行してください。");
-    localStorage.setItem(storageKey,JSON.stringify({salt:[...salt],iv:[...iv],data:btoa(binary)}));
+    localStorage.setItem(storageKey,JSON.stringify({recovery:base && !resetCode ? JSON.parse(base).recovery : undefined,salt:[...salt],iv:[...iv],data:btoa(binary)}));
   }
+  if(resetCode){
+    let data;
+    try{
+      const record=JSON.parse(raw);
+      const wrapping=await vaultKey(resetCode,new Uint8Array(record.salt));
+      const unwrapped=await crypto.subtle.decrypt(config(new Uint8Array(record.recovery.iv)),wrapping,new Uint8Array(record.recovery.wrapped));
+      const oldKey=await crypto.subtle.importKey("raw",unwrapped,"AES-GCM",false,["decrypt"]);
+      data=await read(raw,oldKey);
+    }catch{throw Error("ユーザー名と復旧コードを確認してください。");}
+    return commit(data,raw);
+  }
+  issueLocalRecovery=async current=>{
+    const base=localStorage.getItem(storageKey);
+    const candidate=await vaultKey(current,salt,true);
+    try{await read(base,candidate);}catch{throw Error("現在のパスワードを確認してください。");}
+    const code=Array.from(randomBytes(16),n=>n.toString(16).padStart(2,"0")).join("");
+    const wrapping=await vaultKey(code,salt);
+    const iv=randomBytes(12);
+    const wrapped=await crypto.subtle.encrypt(config(iv),wrapping,await crypto.subtle.exportKey("raw",candidate));
+    if(localStorage.getItem(storageKey)!==base)throw Error("記録が変更されました。もう一度お試しください。");
+    localStorage.setItem(storageKey,JSON.stringify({...JSON.parse(base),recovery:{iv:[...iv],wrapped:[...new Uint8Array(wrapped)]}}));
+    return {code};
+  };
   if(create)await commit({entries:{},tasks:{}},null);
   else try{await read(raw);}catch{throw Error(denied);}
   let queue=Promise.resolve();
@@ -71,5 +98,8 @@ async function unlockLocal(name,password,create) {
     queue=job.catch(()=>{});
     return job;
   };
+  window.addEventListener("storage",event=>{
+    if(event.key===storageKey && JSON.parse(event.newValue)?.salt?.join("-")!==account.id)clearSession(true);
+  });
   account={username:name,id:[...salt].join("-")};
 }

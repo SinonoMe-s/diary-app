@@ -237,7 +237,11 @@ def delayed_requests(browser: Browser) -> None:
         path = "**/notebook/pages/*"
         page.goto(url)
         authenticate(page)
-        headers = {"Authorization": "Bearer " + page.evaluate("sessionStorage.getItem('hibi.auth.v1')")}
+        headers = {
+            "X-Notebook": page.request.get(url + "auth/me", headers={"X-Notebook": "open"}).json()[
+                "binding"
+            ]
+        }
         page.fill("#diary", "今日の記録")
         save(page)
         click(page, "prev-day")
@@ -299,7 +303,11 @@ def mocked_services(browser: Browser) -> None:
         page.set_default_timeout(7500)
         page.goto(url)
         authenticate(page)
-        headers = {"Authorization": "Bearer " + page.evaluate("sessionStorage.getItem('hibi.auth.v1')")}
+        headers = {
+            "X-Notebook": page.request.get(url + "auth/me", headers={"X-Notebook": "open"}).json()[
+                "binding"
+            ]
+        }
         api = page.request
         response = api.post(
             url + "entries",

@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     """環境変数から読み込むアプリケーション設定。"""
 
     database_url: str = "sqlite:///./diary.db"
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    google_redirect_uri: str | None = None
     gemini_api_key: str | None = None
     gemini_model: str = Field("gemini-2.5-flash", pattern=r"^[a-zA-Z0-9._-]+$")
     weather_api_key: str | None = None

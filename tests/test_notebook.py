@@ -375,3 +375,81 @@ def test_account_isolation_and_revocation() -> None:
     assert other.post("/auth/login", json={**creds, "password": "invalid-123"}).status_code == 401
     other.headers["Authorization"] = "Bearer " + other.post("/auth/login", json=creds).json()["token"]
     assert other.get("/entries").json()[0]["diary_text"] == "Bだけの本文"
+
+
+def test_sliding_cookie_and_wrong_tab():
+    import time
+
+    browser = TestClient(app, base_url="https://testserver")
+    browser.headers["X-Notebook"] = "open"
+    credentials = {"username": "test-user", "password": "sample-login-123"}
+    reply = browser.post("/auth/login", json=credentials)
+    assert "token" not in reply.json()
+    assert {"secure", "httponly", "max-age=2592000"} <= set(reply.headers["set-cookie"].lower().split("; "))
+    first = browser.get("/auth/me").json()
+    assert browser.get("/entries").status_code == 401
+    browser.headers["X-Notebook"] = first["binding"]
+    now = int(time.time())
+    with patch("app.routers.auth.time", Mock(time=lambda: now + 29 * 86400)):
+        renewed = browser.get("/auth/me").json()
+        assert renewed["expires"] == now + 59 * 86400
+    with patch("app.routers.auth.time", Mock(time=lambda: renewed["expires"])):
+        assert browser.get("/entries").status_code == 401
+    browser.headers["X-Notebook"] = "open"
+    browser.post("/auth/register", json=dict(credentials, username="second-user")).raise_for_status()
+    browser.headers["X-Notebook"] = first["binding"]
+    assert browser.put(PAGE, json={"expected_updated_at": None, "diary_text": "old tab"}).status_code == 401
+
+
+def test_recovery_is_single_use_and_revokes_sessions():
+    browser = TestClient(app)
+    credentials = {"username": "test-user", "password": "sample-login-123"}
+
+    def login():
+        browser.headers["Authorization"] = (
+            "Bearer " + browser.post("/auth/login", json=credentials).json()["token"]
+        )
+
+    login()
+    assert client.post("/auth/recovery", json={"password": "wrong-password"}).status_code == 403
+
+    def issue_code():
+        return client.post("/auth/recovery", json={"password": credentials["password"]}).json()["code"]
+
+    old, current = issue_code(), issue_code()
+    body = dict(credentials, password="new-pass-123", code=current)
+    assert browser.post("/auth/reset", json=dict(body, code=old)).status_code == 400
+    assert browser.post("/auth/reset", json=body).status_code == 204
+    assert browser.post("/auth/reset", json=body).status_code == 400
+    assert client.get("/entries").status_code == browser.get("/entries").status_code == 401
+    assert browser.post("/auth/login", json=credentials).status_code == 401
+    credentials["password"] = body["password"]
+    login()
+    assert browser.post("/auth/logout-all").status_code == 204
+    assert browser.get("/entries").status_code == 401
+
+
+def test_google_login(monkeypatch):
+    from urllib.parse import parse_qs, urlsplit
+
+    cfg = get_settings()
+    monkeypatch.setattr(cfg, "google_client_id", "example-client")
+    monkeypatch.setattr(cfg, "google_client_secret", "example-secret")
+    monkeypatch.setattr(cfg, "google_redirect_uri", "https://testserver/auth/google/callback")
+    browser = TestClient(app, base_url="https://testserver", follow_redirects=False)
+    for valid in (False, True):
+        auth = browser.get("/auth/google/start")
+        params = parse_qs(urlsplit(auth.headers["location"]).query)
+        assert params["code_challenge_method"] == ["S256"]
+        path = "/auth/google/callback?code=test&state=" + params["state"][0]
+        assert browser.get(path + "bad").headers["location"] == "/?login=failed"
+        with (
+            patch("app.routers.google_login.httpx.post") as post,
+            patch("app.routers.google_login.verify_oauth2_token") as verify,
+        ):
+            post.return_value.json.return_value = {"id_token": "test"}
+            verify.return_value = {"nonce": params["nonce"][0] if valid else "wrong", "sub": "1234"}
+            assert browser.get(path).headers["location"] == ("/" if valid else "/?login=failed")
+            assert browser.get(path).headers["location"] == "/?login=failed"
+    me = browser.get("/auth/me", headers={"X-Notebook": "open"}).json()
+    assert me["username"].startswith("google:") and me["id"] != client.get("/auth/me").json()["id"]

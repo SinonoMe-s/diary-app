@@ -5,3 +5,4 @@ pydantic-settings
 python-dotenv
 httpx
 tzdata; sys_platform == "win32"
+google-auth[requests]>=2.40,<3

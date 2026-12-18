@@ -62,7 +62,7 @@ async function api(path, method = "GET", data = null) {
   if (vault) return vault(path,method,data);
   if (!server) throw Error("単体版では外部連携を利用できません。");
   if (window.notebookRequest) {
-    try {return await window.notebookRequest(path,method,data,token);}
+    try {const result=await window.notebookRequest(path,method,data,token); if(account)account.expires=Date.now()/1000+30*86400; return result;}
     catch(error){if(error.status===401 && account) clearSession();throw error;}
   }
   const controller = new AbortController();
@@ -70,7 +70,7 @@ async function api(path, method = "GET", data = null) {
   try {
     const response = await fetch(path, {
       method, cache: "no-store", signal: controller.signal,
-      headers: {...(data ? {"Content-Type":"application/json"} : {}), ...(token ? {Authorization:"Bearer "+token} : {})},
+      headers: {"X-Notebook":account?.binding || "open", ...(data ? {"Content-Type":"application/json"} : {}), ...(token ? {Authorization:"Bearer "+token} : {})},
       body: data ? JSON.stringify(data) : undefined,
     });
     if (!response.ok) {
@@ -80,6 +80,7 @@ async function api(path, method = "GET", data = null) {
       error.status = response.status;
       throw error;
     }
+    if(account)account.expires=Date.now()/1000+30*86400;
     return response.status === 204 ? null : await response.json();
   } catch (error) {
     if(error.status===401 && account) clearSession();

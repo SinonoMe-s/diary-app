@@ -512,3 +512,17 @@ def test_google_local_file(tmp_path, monkeypatch):
     )
     cfg = get_settings.__wrapped__()
     assert cfg.google_client_id == "test" and cfg.google_redirect_uri == redirect
+
+
+def test_google_origin_and_secret(monkeypatch):
+    cfg = get_settings()
+    monkeypatch.setattr(cfg, "google_client_id", "sample-id")
+    monkeypatch.setattr(cfg, "google_client_secret", "test-only-secret")
+    monkeypatch.setattr(cfg, "google_redirect_uri", "http://localhost:8503/auth/google/callback")
+    for host, expected in [("localhost", 303), ("127.0.0.1", 400)]:
+        web = TestClient(app, base_url=f"http://{host}:8503", follow_redirects=False)
+        status = web.get("/auth/google/status")
+        assert status.json() == {"enabled": True, "same_origin": expected == 303}
+        result = web.get("/auth/google/start")
+        assert result.status_code == expected
+        assert cfg.google_client_secret not in status.text + result.text + str(result.headers)

@@ -3057,7 +3057,13 @@ function signIn(register=false, warning="", reset=false) {
     const google=$("#googleAuth");
     if(server && !window.notebookRequest){
       google.onclick=()=>location.assign("/auth/google/start");
-      api("/auth/google/status").then(data=>google.hidden=!data.enabled).catch(()=>{});
+      api("/auth/google/status").then(data=>{
+        google.hidden=!data.enabled;
+        if(data.enabled && !data.same_origin){
+          google.disabled=true;
+          google.textContent="Google ログインはこのURLでは利用できません";
+        }
+      }).catch(()=>{});
     }
   }
   const form=$("#credentials");

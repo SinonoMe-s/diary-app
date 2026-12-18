@@ -29,14 +29,16 @@ class Pending(Base):
 
 
 @router.get("/status")
-def status() -> dict:
+def status(request: Request) -> dict:
     config = get_settings()
     dest = urlsplit(config.google_redirect_uri or "")
     return {
+        "same_origin": (request.url.scheme, request.url.netloc) == (dest.scheme, dest.netloc),
         "enabled": bool(
             config.google_client_id
             and config.google_client_secret
             and dest.hostname
+            and dest.username is None
             and (
                 dest.scheme == "https"
                 or (dest.scheme == "http" and dest.hostname in {"localhost", "127.0.0.1"})
@@ -44,17 +46,19 @@ def status() -> dict:
             and dest.path == "/auth/google/callback"
             and not dest.query
             and not dest.fragment
-        )
+        ),
     }
 
 
 @router.get("/start")
-def start(db: RawDb) -> RedirectResponse:
+def start(db: RawDb, request: Request) -> RedirectResponse:
     import base64
     import hashlib
 
-    if not status()["enabled"]:
+    if not status(request)["enabled"]:
         raise HTTPException(503, "Googleログインは未設定です。")
+    if not status(request)["same_origin"]:
+        raise HTTPException(400, "Googleログインの転送先と同じURLから開いてください。")
     c = get_settings()
     state, nonce, verifier = [secrets.token_urlsafe(40) for _ in range(3)]
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -94,7 +98,13 @@ def start(db: RawDb) -> RedirectResponse:
 @router.get("/callback")
 def callback(db: RawDb, request: Request, state: str = "", code: str = "") -> RedirectResponse:
     failed = RedirectResponse("/?login=failed", 303)
-    if not status()["enabled"] or not code or not state or request.cookies.get("hibi_state") != state:
+    if (
+        not status(request)["enabled"]
+        or not status(request)["same_origin"]
+        or not code
+        or not state
+        or request.cookies.get("hibi_state") != state
+    ):
         return failed
     pending = db.get(Pending, digest(state))
     if not pending or pending.expires <= time.time():

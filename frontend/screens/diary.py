@@ -108,16 +108,26 @@ def _render_form(day: date) -> None:
     """今日の本文と任意のコンディションを保存する。"""
     if st.session_state.pop("diary_saved", False):
         st.success("日記を保存しました。")
-    with st.form("write_diary", clear_on_submit=False):
-        st.text_area("本文", height=180, key="diary_draft")
-        with st.expander("今日の調子・睡眠"):
-            st.radio("今日の調子", list(MOODS), index=None, horizontal=True, key="diary_mood")
-            st.caption("睡眠時間（任意）")
-            hours, minutes = st.columns(2)
-            with hours:
-                st.selectbox("時間", range(25), index=None, placeholder="未入力", key="diary_sleep_hours")
-            with minutes:
-                st.selectbox("分", range(60), index=None, placeholder="未入力", key="diary_sleep_minutes")
+    with st.form("write_diary", clear_on_submit=False, border=False):
+        st.text_area(
+            "本文",
+            height=210,
+            key="diary_draft",
+            label_visibility="collapsed",
+            placeholder="今日のことを書く",
+        )
+        st.pills(
+            "今日の調子（任意）",
+            list(MOODS),
+            selection_mode="single",
+            key="diary_mood",
+        )
+        st.caption("睡眠時間（任意）")
+        hours, minutes = st.columns(2)
+        with hours:
+            st.selectbox("時間", range(25), index=None, placeholder="未入力", key="diary_sleep_hours")
+        with minutes:
+            st.selectbox("分", range(60), index=None, placeholder="未入力", key="diary_sleep_minutes")
         st.form_submit_button("保存", type="primary", on_click=_save, args=(day,))
     error = st.session_state.pop("diary_error", None)
     if error:

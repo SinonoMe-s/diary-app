@@ -9,7 +9,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.constants import DEFAULT_USER_ID
 from app.models.diary_entry import DiaryEntry
 
 logger = logging.getLogger(__name__)
@@ -84,7 +83,7 @@ def generate_reply(
 
     entries = []
     if entry_ids:
-        stmt = select(DiaryEntry).where(DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.id.in_(entry_ids))
+        stmt = select(DiaryEntry).where(DiaryEntry.user_id == db.info["uid"], DiaryEntry.id.in_(entry_ids))
         entries = list(db.scalars(stmt))
     context_text = _build_context_text(entries)
     system_instruction = SYSTEM_INSTRUCTION_TEMPLATE.format(context_text=context_text)

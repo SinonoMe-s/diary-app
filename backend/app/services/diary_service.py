@@ -7,7 +7,6 @@ from zoneinfo import ZoneInfo
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.constants import DEFAULT_USER_ID
 from app.models.diary_entry import DiaryEntry
 from app.schemas.diary_entry import DiaryEntryCreate
 from app.services import ai_analysis_service, user_settings_service, weather_service
@@ -98,7 +97,7 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
 
     existing = db.execute(
         select(DiaryEntry).where(
-            DiaryEntry.entry_date == target_date, DiaryEntry.user_id == DEFAULT_USER_ID
+            DiaryEntry.entry_date == target_date, DiaryEntry.user_id == db.info["uid"]
         )
     ).scalar_one_or_none()
 
@@ -137,7 +136,7 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
         return existing
 
     new_entry = DiaryEntry(
-        user_id=DEFAULT_USER_ID,
+        user_id=db.info["uid"],
         entry_date=target_date,
         diary_text=payload.diary_text,
         mood_score=mood_score,
@@ -163,7 +162,7 @@ def get_entries(
     end_date: date | None = None,
 ) -> list[DiaryEntry]:
     """日記一覧を日付降順で取得する。start_date/end_dateで期間を絞り込める。"""
-    stmt = select(DiaryEntry).where(DiaryEntry.user_id == DEFAULT_USER_ID)
+    stmt = select(DiaryEntry).where(DiaryEntry.user_id == db.info["uid"])
     if start_date is not None:
         stmt = stmt.where(DiaryEntry.entry_date >= start_date)
     if end_date is not None:
@@ -175,7 +174,7 @@ def get_entries(
 def get_entry_by_id(db: Session, entry_id: int) -> DiaryEntry | None:
     """IDを指定して日記エントリーを1件取得する。"""
     entry = db.get(DiaryEntry, entry_id)
-    return entry if entry and entry.user_id == DEFAULT_USER_ID else None
+    return entry if entry and entry.user_id == db.info["uid"] else None
 
 
 def update_entry(db: Session, entry_id: int, update_data: dict[str, object]) -> DiaryEntry | None:

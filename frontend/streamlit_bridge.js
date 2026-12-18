@@ -39,8 +39,8 @@
     }
     send();
   });
-  window.notebookRequest = (path,method,data) => new Promise((resolve,reject) => {
-    const value = {id:session+"-"+(++sequence),path,method,data};
+  window.notebookRequest = (path,method,data,token) => new Promise((resolve,reject) => {
+    const value = {id:session+"-"+(++sequence),path,method,data,token};
     pending.push({value,resolve,reject});
     send();
   });

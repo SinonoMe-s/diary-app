@@ -15,15 +15,14 @@ class DiaryEntry(Base):
     keywords は JSON文字列(配列)として TEXT カラムに保存する。
     1日1レコードを基本とし、同日の追記は diary_text の結合で表現する。
 
-    user_id は将来のマルチユーザー対応に備えたカラム(ログイン機能は未実装のため、
-    現時点では固定値1のみを使用する)。一意制約も(user_id, entry_date)の組で持たせる。
+    所有者は認証済みセッションから決定する。
     """
 
     __tablename__ = "diary_entries"
     __table_args__ = (UniqueConstraint("user_id", "entry_date", name="uq_diary_entries_user_date"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(Integer, nullable=False, default=1, index=True)
+    user_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
     entry_date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     diary_text: Mapped[str] = mapped_column(Text, nullable=False)
     # 本人の新しい尺度は旧スコアやAI推定と混ぜない。

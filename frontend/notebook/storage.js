@@ -1,5 +1,5 @@
 // 保存済みページと下書きは別々のキーに置く。サーバー版の保存先は同一オリジンのみ。
-const storePrefix = "hibi.techo.v1:" + (server ? "server" : "local") + ":";
+let storePrefix = "hibi.techo.v1:" + (server ? "server" : "local") + ":";
 const keyFor = (kind, day = "") => storePrefix + kind + ":" + day;
 const readKey = key => JSON.parse(localStorage.getItem(key) || "null");
 const writeKey = (key, value) => localStorage.setItem(key, JSON.stringify(value));
@@ -35,7 +35,7 @@ function localData() {
           const draft = readKey(key);
           if (typeof draft?.page?.diary_text !== "string") throw Error();
           drafts.set(day, draft);
-        } else if (!server && key === keyFor("entry",day)) {
+        } else if (!server && !vault && key === keyFor("entry",day)) {
           const record = readKey(key);
           if (record?.entry_date !== day || typeof record.diary_text !== "string") throw Error();
           records.set(day, record);
@@ -55,18 +55,22 @@ function localData() {
     }
   } catch {}
   state.drafts = drafts;
-  if (!server) state.records = records;
+  if (!server && !vault) state.records = records;
   if (unreadable) toast("一部の保存データを読み込めませんでした。該当日の上書きは保留します。", 6000);
 }
 async function api(path, method = "GET", data = null) {
+  if (vault) return vault(path,method,data);
   if (!server) throw Error("単体版では外部連携を利用できません。");
-  if (window.notebookRequest) return window.notebookRequest(path,method,data);
+  if (window.notebookRequest) {
+    try {return await window.notebookRequest(path,method,data,token);}
+    catch(error){if(error.status===401 && account) clearSession();throw error;}
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), path.includes("mentor") || path.includes("analysis") ? 40000 : 10500);
   try {
     const response = await fetch(path, {
       method, cache: "no-store", signal: controller.signal,
-      headers: data ? {"Content-Type":"application/json"} : {},
+      headers: {...(data ? {"Content-Type":"application/json"} : {}), ...(token ? {Authorization:"Bearer "+token} : {})},
       body: data ? JSON.stringify(data) : undefined,
     });
     if (!response.ok) {
@@ -78,6 +82,7 @@ async function api(path, method = "GET", data = null) {
     }
     return response.status === 204 ? null : await response.json();
   } catch (error) {
+    if(error.status===401 && account) clearSession();
     if (error.status) throw error;
     throw Error("通信できませんでした。接続を確認し、もう一度お試しください。");
   } finally { clearTimeout(timer); }
@@ -89,10 +94,10 @@ async function loadData() {
     retry.disabled = true;
     retry.textContent = "読み込み中…";
   }
-  if (server) {
+  if (server || vault) {
     try {
       const [rows, flags, profile] = await Promise.all([
-        api("/entries"), api("/notebook/services"), api("/settings"),
+        api("/entries"), server?api("/notebook/services"):state.services, server?api("/settings"):null,
       ]);
       state.services = flags;
       state.profile = profile;
@@ -123,8 +128,9 @@ function persistDraft(day, previous = null) {
   try {
     if (current) sessionStorage.setItem(keyFor("tab-draft",day),JSON.stringify(current));
     else sessionStorage.removeItem(keyFor("tab-draft",day));
-  } catch {}
+  } catch {if(server || vault) unsynced.add(day);}
   try {
+    if(server || vault) return;
     if (current) writeKey(keyFor("draft",day), current);
     else {
       const shared = readKey(keyFor("draft",day));
@@ -176,7 +182,7 @@ function saveLocal(day, page, base, importing = false) {
   return next;
 }
 async function latestPage(day) {
-  if (!server) return readKey(keyFor("entry",day));
+  if (!server && !vault) return readKey(keyFor("entry",day));
   const rows = await api(`/entries?start_date=${day}&end_date=${day}`);
   return rows.length ? asRecord(rows[0]) : null;
 }
@@ -205,7 +211,7 @@ async function saveCurrent() {
   try {
     let next;
     try {
-      next = server
+      next = server || vault
         ? asRecord(await api("/notebook/pages/" + day, "PUT", {...page, expected_updated_at:base}))
         : saveLocal(day, page, base);
     } catch (error) {

@@ -1,18 +1,12 @@
-"""ユーザー設定(自宅地域)に関するDB操作をまとめたサービス層。
-
-個人利用アプリのため、設定レコードは常にid=1の1件のみを扱うシングルトンとする。
-"""
+"""ログイン中の利用者ごとの観測地点。"""
 
 from datetime import datetime
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
-from app.constants import DEFAULT_USER_ID
 from app.models.user_settings import UserSettings
 from app.services import weather_service
-
-SETTINGS_ID = 1
 
 # .envで自宅地域が未設定の場合に使う仮の初期値(東京都庁)。
 # 個人情報をコードにハードコードしないため、実際の自宅地域は起動後にPUT /settingsで変更する想定。
@@ -23,23 +17,26 @@ DEFAULT_LONGITUDE = 139.6917
 
 def get_or_create_settings(db: Session) -> UserSettings:
     """設定レコードを取得する。存在しない場合は.envの値、無ければダミー値で初期シードする。"""
-    settings_row = db.get(UserSettings, SETTINGS_ID)
+    settings_row = db.get(UserSettings, db.info["uid"])
     if settings_row is not None:
         return settings_row
 
-    app_settings = get_settings()
     now = datetime.now()
     settings_row = UserSettings(
-        id=SETTINGS_ID,
-        user_id=DEFAULT_USER_ID,
-        location_name=app_settings.home_location_name or DEFAULT_LOCATION_NAME,
-        latitude=app_settings.home_latitude if app_settings.home_latitude is not None else DEFAULT_LATITUDE,
-        longitude=app_settings.home_longitude if app_settings.home_longitude is not None else DEFAULT_LONGITUDE,
+        id=db.info["uid"],
+        user_id=db.info["uid"],
+        location_name=DEFAULT_LOCATION_NAME,
+        latitude=DEFAULT_LATITUDE,
+        longitude=DEFAULT_LONGITUDE,
         created_at=now,
         updated_at=now,
     )
     db.add(settings_row)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        return db.get(UserSettings, db.info["uid"])
     db.refresh(settings_row)
     return settings_row
 

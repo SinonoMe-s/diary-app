@@ -8,7 +8,7 @@ import sys
 from time import monotonic, sleep
 from urllib.request import urlopen
 
-from browser_smoke import PW, ROOT, test_app
+from browser_smoke import PW, ROOT, authenticate, test_app
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -55,6 +55,7 @@ def exercise() -> None:
             page.goto(url)
             iframe = page.locator("iframe").first
             frame = page.frame_locator("iframe").first
+            authenticate(frame)
             expect(frame.locator("#diary")).to_be_visible(timeout=16000)
             assert iframe.bounding_box()["height"] == 850
             frame.locator("#diary").fill("連携した手帳を確認。")

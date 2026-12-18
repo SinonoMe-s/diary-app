@@ -121,7 +121,7 @@ function confirmErase(removeEntry) {
       if (removeEntry) {
         const row = state.records.get(day);
         if (!row || revision(row) !== version) throw Error("記録が変更されたため削除を中止しました。");
-        if (server) {
+        if (server || vault) {
           state.busy.add(day);
           try {
             await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");

@@ -730,9 +730,18 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
   .sleepRow [data-cmd="repeat-sleep"] span{display:none}
   .sleepDay{display:block;font-size:11px;line-height:1.5;font-weight:400;color:var(--tone)}
 }
+.locked .book,.locked #modal{display:none}
+body.locked{overflow:auto;padding:16px}
+#loginPanel{width:min(100%,430px);margin:auto;padding:clamp(22px,5vw,40px);background:var(--grain),var(--paper);border:6px solid var(--deep);border-radius:16px;box-shadow:0 12px 38px #243e3736}
+#loginPanel h1{margin:26px 0 6px;border-top:1px solid var(--edge);padding-top:20px;font-size:24px}
+#loginPanel form{margin:20px 0 8px;gap:14px}
+#loginPanel input{font-size:16px}
+#loginPanel .danger:empty{display:none}
+#switchAuth{width:100%}
   </style>
 </head>
 <body>
+  <div role="main" id="loginPanel" hidden></div>
   <noscript>日々のノートを開くには、ブラウザの JavaScript を有効にしてください。</noscript>
   <div id="book" class="book">
     <div class="sheets">
@@ -1066,7 +1075,7 @@ actions({
 });
 
 // 保存済みページと下書きは別々のキーに置く。サーバー版の保存先は同一オリジンのみ。
-const storePrefix = "hibi.techo.v1:" + (server ? "server" : "local") + ":";
+let storePrefix = "hibi.techo.v1:" + (server ? "server" : "local") + ":";
 const keyFor = (kind, day = "") => storePrefix + kind + ":" + day;
 const readKey = key => JSON.parse(localStorage.getItem(key) || "null");
 const writeKey = (key, value) => localStorage.setItem(key, JSON.stringify(value));
@@ -1102,7 +1111,7 @@ function localData() {
           const draft = readKey(key);
           if (typeof draft?.page?.diary_text !== "string") throw Error();
           drafts.set(day, draft);
-        } else if (!server && key === keyFor("entry",day)) {
+        } else if (!server && !vault && key === keyFor("entry",day)) {
           const record = readKey(key);
           if (record?.entry_date !== day || typeof record.diary_text !== "string") throw Error();
           records.set(day, record);
@@ -1122,18 +1131,22 @@ function localData() {
     }
   } catch {}
   state.drafts = drafts;
-  if (!server) state.records = records;
+  if (!server && !vault) state.records = records;
   if (unreadable) toast("一部の保存データを読み込めませんでした。該当日の上書きは保留します。", 6000);
 }
 async function api(path, method = "GET", data = null) {
+  if (vault) return vault(path,method,data);
   if (!server) throw Error("単体版では外部連携を利用できません。");
-  if (window.notebookRequest) return window.notebookRequest(path,method,data);
+  if (window.notebookRequest) {
+    try {return await window.notebookRequest(path,method,data,token);}
+    catch(error){if(error.status===401 && account) clearSession();throw error;}
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), path.includes("mentor") || path.includes("analysis") ? 40000 : 10500);
   try {
     const response = await fetch(path, {
       method, cache: "no-store", signal: controller.signal,
-      headers: data ? {"Content-Type":"application/json"} : {},
+      headers: {...(data ? {"Content-Type":"application/json"} : {}), ...(token ? {Authorization:"Bearer "+token} : {})},
       body: data ? JSON.stringify(data) : undefined,
     });
     if (!response.ok) {
@@ -1145,6 +1158,7 @@ async function api(path, method = "GET", data = null) {
     }
     return response.status === 204 ? null : await response.json();
   } catch (error) {
+    if(error.status===401 && account) clearSession();
     if (error.status) throw error;
     throw Error("通信できませんでした。接続を確認し、もう一度お試しください。");
   } finally { clearTimeout(timer); }
@@ -1156,10 +1170,10 @@ async function loadData() {
     retry.disabled = true;
     retry.textContent = "読み込み中…";
   }
-  if (server) {
+  if (server || vault) {
     try {
       const [rows, flags, profile] = await Promise.all([
-        api("/entries"), api("/notebook/services"), api("/settings"),
+        api("/entries"), server?api("/notebook/services"):state.services, server?api("/settings"):null,
       ]);
       state.services = flags;
       state.profile = profile;
@@ -1190,8 +1204,9 @@ function persistDraft(day, previous = null) {
   try {
     if (current) sessionStorage.setItem(keyFor("tab-draft",day),JSON.stringify(current));
     else sessionStorage.removeItem(keyFor("tab-draft",day));
-  } catch {}
+  } catch {if(server || vault) unsynced.add(day);}
   try {
+    if(server || vault) return;
     if (current) writeKey(keyFor("draft",day), current);
     else {
       const shared = readKey(keyFor("draft",day));
@@ -1243,7 +1258,7 @@ function saveLocal(day, page, base, importing = false) {
   return next;
 }
 async function latestPage(day) {
-  if (!server) return readKey(keyFor("entry",day));
+  if (!server && !vault) return readKey(keyFor("entry",day));
   const rows = await api(`/entries?start_date=${day}&end_date=${day}`);
   return rows.length ? asRecord(rows[0]) : null;
 }
@@ -1272,7 +1287,7 @@ async function saveCurrent() {
   try {
     let next;
     try {
-      next = server
+      next = server || vault
         ? asRecord(await api("/notebook/pages/" + day, "PUT", {...page, expected_updated_at:base}))
         : saveLocal(day, page, base);
     } catch (error) {
@@ -1809,7 +1824,7 @@ function confirmErase(removeEntry) {
       if (removeEntry) {
         const row = state.records.get(day);
         if (!row || revision(row) !== version) throw Error("記録が変更されたため削除を中止しました。");
-        if (server) {
+        if (server || vault) {
           state.busy.add(day);
           try {
             await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");
@@ -2411,7 +2426,7 @@ function validTask(row) {
 async function loadTasks() {
   try {
     const rows = [];
-    if (server) rows.push(...await api("/notebook/tasks"));
+    if (server || vault) rows.push(...await api("/notebook/tasks"));
     else {
       for (let i=0;i<localStorage.length;i++) {
         const key = localStorage.key(i);
@@ -2440,7 +2455,7 @@ function refreshTaskLabel() {
 async function updateTask(item, deleting = false) {
   const {id,...payload} = item;
   let next;
-  if (server) {
+  if (server || vault) {
     const path = "/notebook/tasks/"+id;
     next = deleting ? await api(path+"?version="+item.version,"DELETE") : await api(path,"PUT",payload);
   } else {
@@ -2545,7 +2560,7 @@ function previousDayNote() {
 actions({
   tasks: async () => {
     const day = state.day;
-    if (tasksUnavailable || server) await loadTasks();
+    if (tasksUnavailable || server || vault) await loadTasks();
     if (state.day===day && state.tab==="home" && !modal.open) taskDialog();
   },
   "previous-note":previousDayNote,
@@ -2562,6 +2577,7 @@ function renderSettings() {
   const size = state.preferences.size || "medium";
   main.innerHTML = `<div class="settingsContent">
     <h1>設定</h1>
+    ${account ? `<div class="settingSection"><div class="settingLine"><b>${esc(account.username)}</b><button class="secondary" data-cmd="logout">ログアウト</button></div><p class="muted">下書きはこのタブだけに残ります。タブを閉じる前やログアウト前に保存してください。${server?"ログインは12時間有効です。":"再読み込み時には再ログインが必要です。"}</p></div>` : '<button class="secondary" data-cmd="leave-guest">ログイン画面へ</button>'}
     <div class="settingSection">
       <div class="subhead"><h2>本文の文字サイズ</h2></div>
       <div class="segment size" role="group" aria-label="本文の文字サイズ">
@@ -2572,16 +2588,16 @@ function renderSettings() {
     </div>
     <div class="settingSection">
       <h2>記録の保存先</h2>
-      <p class="settingLine">${server ? "サーバー版 ・ 専用の SQLite" : "単体版 ・ このブラウザ内"}　<b>${state.records.size}日分</b></p>
+      <p class="settingLine">${server ? "サーバー版 ・ 専用の SQLite" : vault ? "単体版 ・ 暗号化して保存" : "単体版 ・ 共有（暗号化なし）"}　<b>${state.records.size}日分</b></p>
       <p class="muted">${server ? "保存した日記はこのサーバーに残ります。未保存の下書きはこのブラウザだけで保持します。" :
-        "日記と下書きはこのブラウザ内に残ります。ファイルを移動したり閲覧データを消したりすると、記録を読めなくなることがあります。"}</p>
+        "日記はこのブラウザ内に残ります。ファイルを移動したり閲覧データを消したりすると、記録を読めなくなることがあります。"}</p>
       <div class="buttonRow leftButtons">
         <button class="secondary" data-cmd="backup">${icon("download",17)}バックアップ</button>
-        ${server ? "" : `<button class="secondary" data-cmd="restore">${icon("upload",17)}読み込む</button>
+        ${server || vault ? "" : `<button class="secondary" data-cmd="restore">${icon("upload",17)}読み込む</button>
         <input type="file" hidden accept=".json,application/json" id="backupFile">`}
         <button class="quiet" data-cmd="csv">CSVで保存</button>
       </div>
-      <p class="hint">バックアップには保存済みの記録と用件、CSVには日記を含みます。どちらも下書きは含みません。JSONは単体版で読み込めます。</p>
+      <p class="hint">バックアップには保存済みの記録と用件、CSVには日記を含みます。どちらも下書きは含みません。書き出したファイルは暗号化されません。JSONは以前の手帳で読み込めます。</p>
       ${state.drafts.size ? `<button data-cmd="drafts" class="textButton">保存前の下書き　${state.drafts.size}件</button>` : ""}
     </div>
     <div class="settingSection">
@@ -2666,7 +2682,7 @@ function downloadDay(day = state.day) {
   download(text,"text/plain;charset=utf-8",day + "-日記.txt");
 }
 async function backup() {
-  if (server) await loadTasks();
+  if (server || vault) await loadTasks();
   if (tasksUnavailable) return toast("用件を読み込めません。日記のみ保存する場合は「CSVで保存」をお使いください。",5500);
   const entries = sortedEntries().map(row => ({...editorFields(row),entry_date:row.entry_date,
     mood_score:row.mood_score ?? null, mood_label:row.mood_label || null, ai_summary:row.ai_summary || null,
@@ -2752,6 +2768,174 @@ actions({
   location:locationDialog, "download-page":()=>downloadDay(), backup, restore:()=>$("#backupFile").click(), csv:downloadCSV,
 });
 
+// 単体版の保存済みページと用件はアカウントごとに暗号化する。
+// パスワードも復号鍵もストレージに保存しない。
+let vault = null;
+const encoder = new TextEncoder();
+const randomBytes = n => crypto.getRandomValues(new Uint8Array(n));
+async function unlockLocal(name,password,create) {
+  if(!crypto.subtle) throw Error("暗号化に対応したブラウザで開いてください。");
+  const storageKey="hibi.private.v1:"+name;
+  const raw=localStorage.getItem(storageKey);
+  if(create && raw)throw Error("このユーザー名は使われています。");
+  const denied="ユーザー名またはパスワードを確認してください。";
+  if(!create && !raw)throw Error(denied);
+  const salt=raw ? new Uint8Array(JSON.parse(raw).salt) : randomBytes(16);
+  const seed=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",hash:"SHA-256",iterations:600000,salt},seed,
+    {name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+  const config=iv=>({name:"AES-GCM",iv,additionalData:encoder.encode(storageKey)});
+  async function read(raw) {
+    const record=JSON.parse(raw);
+    const bytes=Uint8Array.from(atob(record.data),c=>c.charCodeAt(0));
+    const clear=await crypto.subtle.decrypt(config(new Uint8Array(record.iv)),key,bytes);
+    return JSON.parse(new TextDecoder().decode(clear));
+  }
+  async function commit(data,base) {
+    const iv=randomBytes(12);
+    const bytes=new Uint8Array(await crypto.subtle.encrypt(config(iv),key,encoder.encode(JSON.stringify(data))));
+    let binary="";
+    for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    if(localStorage.getItem(storageKey)!==base)throw Error("別のタブで変更されました。再試行してください。");
+    localStorage.setItem(storageKey,JSON.stringify({salt:[...salt],iv:[...iv],data:btoa(binary)}));
+  }
+  if(create)await commit({entries:{},tasks:{}},null);
+  else try{await read(raw);}catch{throw Error(denied);}
+  let queue=Promise.resolve();
+  async function execute(path,method,payload) {
+    const base=localStorage.getItem(storageKey);
+    const db=await read(base);
+    const url=new URL(path,"https://local.invalid");
+    const id=url.pathname.split("/").pop();
+    if(url.pathname==="/entries"){
+      const day=url.searchParams.get("start_date");
+      return Object.values(db.entries).filter(r=>!day || r.entry_date===day);
+    }
+    if(path==="/notebook/tasks")return Object.values(db.tasks);
+    const conflict=()=>{throw Object.assign(Error("別の画面で変更されています。"),{status:409});};
+    let result;
+    if(path.startsWith("/notebook/pages/")){
+      const current=db.entries[id];
+      const version=method==="DELETE"?url.searchParams.get("version"):payload.expected_updated_at;
+      if((current?.updated_at??null)!==version)conflict();
+      if(method==="DELETE")delete db.entries[id];
+      else{
+        const time=tokyo().slice(0,23);
+        const updated_at=current?.updated_at>=time?new Date(Date.parse(current.updated_at+"Z")+1).toISOString().slice(0,23):time;
+        result={...editorFields(payload),id,entry_date:id,created_at:current?.created_at||time,updated_at,
+          sleep_hours:payload.sleep_minutes==null?null:payload.sleep_minutes/60};
+        db.entries[id]=result;
+      }
+    }else if(path.startsWith("/notebook/tasks/")){
+      const current=db.tasks[id];
+      const version=method==="DELETE"?Number(url.searchParams.get("version")):payload.version;
+      if((current?.version??0)!==version)conflict();
+      if(method==="DELETE")delete db.tasks[id];
+      else result=db.tasks[id]={...payload,id,version:version+1};
+    }else throw Error("単体版では利用できません。");
+    await commit(db,base);
+    return result;
+  }
+  vault=(...args)=>{
+    const job=queue.then(()=>execute(...args));
+    queue=job.catch(()=>{});
+    return job;
+  };
+  account={username:name,id:[...salt].join("-")};
+}
+
+// サーバー版は、本人確認が終わるまで手帳や下書きを開かない。
+const guestKey="hibi.guest.v1";
+const tokenKey = "hibi.auth.v1";
+let token = "", account = null;
+function clearSession(discard=false) {
+  sessionStorage.removeItem(tokenKey);
+  for (const key of Object.keys(sessionStorage)) {
+    if (discard && key.startsWith(storePrefix)) sessionStorage.removeItem(key);
+  }
+  document.body.replaceChildren();
+  location.reload();
+}
+function signIn(register=false, warning="") {
+  document.body.classList.add("locked");
+  const panel = $("#loginPanel");
+  panel.hidden = false;
+  panel.innerHTML = `<div class="brand">${icon("brand",30)}日々のノート</div>
+    <h1>${register?"自分の手帳をつくる":"ログイン"}</h1>
+    <p class="muted">${register?"ユーザー名とパスワードは忘れないように控えてください。":"自分の日記を開いて、続きを書きましょう。"}</p>
+    ${server?"":'<p class="hint">このブラウザ専用です。保存した日記と用件を暗号化します。サーバー版とは同期しません。</p>'}
+    <form class="stack" id="credentials">
+    <label>ユーザー名<input name="username" autocomplete="username" required pattern="[A-Za-z0-9_\\-]{3,40}" maxlength="40" autocapitalize="none" placeholder="半角英数字・_・- で3〜40文字"></label>
+    <label>パスワード<input type="password" name="password" minlength="10" maxlength="128" required autocomplete="${register?'new':'current'}-password" placeholder="10文字以上"></label>
+    ${register?'<label>パスワードを再入力<input name="confirm" type="password" autocomplete="new-password" required></label>':""}
+    <div id="loginError" role="alert" class="danger">${esc(warning)}</div>
+    <button class="primary" type="submit">${register?"登録して手帳を開く":"ログイン"}</button>
+    </form><button class="textButton" id="switchAuth">${register?"ログインに戻る":"初めての方はこちら · 新規登録"}</button>
+    ${server?"":'<button id="guest" class="quiet">以前の手帳を開く（共有・暗号化なし）</button>'}`;
+  if($("#guest"))$("#guest").onclick=()=>{sessionStorage.setItem(guestKey,"1"); location.reload();};
+  $("#switchAuth").onclick=()=>signIn(!register);
+  const form=$("#credentials");
+  form.onsubmit=async event=>{
+    event.preventDefault();
+    const {username,password,confirm}=form.elements;
+    if(register && password.value!==confirm.value){
+      $("#loginError").textContent="パスワードが一致しません。";return;
+    }
+    for(const b of $$("button",panel)) b.disabled=true;
+    try {
+      if(!server){
+        await unlockLocal(username.value.toLowerCase(),password.value,register);
+        password.value="";
+        return await startNotebook();
+      }
+      const reply=await api(register?"/auth/register":"/auth/login","POST",{username:username.value,password:password.value});
+      sessionStorage.setItem(tokenKey,reply.token);
+      password.value="";
+      await startNotebook();
+    } catch(error){
+      $("#loginError").textContent=error.message;
+      for(const b of $$("button",panel)) b.disabled=false;
+    }
+  };
+}
+async function startNotebook(){
+  if(!server && !vault){
+    try { if(sessionStorage.getItem(guestKey)!=="1")return signIn(); }
+    catch { return signIn(false,"このブラウザでは保存が制限されています。通常のブラウザで開いてください。"); }
+  }
+  if(server){
+    try {
+      token=sessionStorage.getItem(tokenKey)||"";
+      if(!token)return signIn();
+      account=await api("/auth/me");
+    } catch(error){
+      if(error.status===401) return clearSession();
+      return signIn(false,error.message);
+    }
+  }
+  if(account){
+    storePrefix="hibi.techo.v1:"+(server?"server":"vault")+":user-"+account.id+":";
+
+    $("#loginPanel").hidden=true;
+    $("#loginPanel").replaceChildren();
+    document.body.classList.remove("locked");
+    if(server)setTimeout(clearSession,Math.max(0,account.expires*1000-Date.now()));
+  }
+  greet();
+  await loadData();
+}
+actions({ "leave-guest":()=>{sessionStorage.removeItem(guestKey);location.reload();}, logout:async()=>{
+  if(state.drafts.size || state.busy.size){
+    openModal("ログアウトする前に",'<p>保存前の内容があります。ログアウトするとこのタブの下書きは消えます。</p><div class="buttonRow"><button class="secondary" data-cmd="drafts">下書きを確認</button><button class="primary" data-cmd="end-session">破棄してログアウト</button></div>');
+  }else await commands["end-session"]();
+}, "end-session":async()=>{
+  if(vault)return clearSession(true);
+  try{await api("/auth/logout","POST",{});}
+  catch(error){if(error.status!==401)return toast("ログアウトできません。接続を確認してください。");}
+  clearSession(true);
+}});
+window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
+
 function render() {
   renderCalendar();
   for (const tab of $$("[data-tab]")) {
@@ -2792,7 +2976,7 @@ modal.addEventListener("click", event => {
   if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeModal();
 });
 document.addEventListener("keydown", event => {
-  if (event.isComposing || modal.open) return;
+  if (!state.loaded || event.isComposing || modal.open) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && $("#diary")) {
     event.preventDefault();
     saveCurrent();
@@ -2851,8 +3035,7 @@ function checkDay() {
 }
 window.addEventListener("focus",checkDay);
 setInterval(checkDay, 60000);
-greet();
-loadData();
+startNotebook();
   })();
   </script>
 </body>

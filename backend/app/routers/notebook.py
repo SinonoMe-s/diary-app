@@ -7,7 +7,6 @@ from fastapi import APIRouter, HTTPException
 from sqlalchemy import delete
 
 from app.config import get_settings
-from app.constants import DEFAULT_USER_ID
 from app.models.diary_entry import DiaryEntry
 from app.routers import DbSession
 from app.schemas.diary_entry import DiaryEntryResponse
@@ -20,7 +19,7 @@ CONFLICT = "保存済みの記録が変更されています。最新の内容�
 
 
 @router.get("/services")
-def services() -> dict[str, bool]:
+def services(db: DbSession) -> dict[str, bool]:
     """キーそのものは画面に返さない。"""
     settings = get_settings()
     return {"gemini": bool(settings.gemini_api_key), "weather": bool(settings.weather_api_key)}
@@ -42,7 +41,7 @@ def erase_page(day: date, version: datetime, db: DbSession) -> None:
     """確認時から変更のないページだけを削除する。"""
     result = db.execute(
         delete(DiaryEntry).where(
-            DiaryEntry.user_id == DEFAULT_USER_ID,
+            DiaryEntry.user_id == db.info["uid"],
             DiaryEntry.entry_date == day,
             DiaryEntry.updated_at == version,
         )

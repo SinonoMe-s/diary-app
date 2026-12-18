@@ -38,7 +38,7 @@ modal.addEventListener("click", event => {
   if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeModal();
 });
 document.addEventListener("keydown", event => {
-  if (event.isComposing || modal.open) return;
+  if (!state.loaded || event.isComposing || modal.open) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && $("#diary")) {
     event.preventDefault();
     saveCurrent();
@@ -97,5 +97,4 @@ function checkDay() {
 }
 window.addEventListener("focus",checkDay);
 setInterval(checkDay, 60000);
-greet();
-loadData();
+startNotebook();

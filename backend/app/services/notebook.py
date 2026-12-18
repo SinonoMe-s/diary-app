@@ -7,7 +7,6 @@ from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.constants import DEFAULT_USER_ID
 from app.models.diary_entry import DiaryEntry
 from app.schemas.notebook import PageInput
 
@@ -19,7 +18,7 @@ class ChangedPage(Exception):
 def save_page(db: Session, day: date, payload: PageInput) -> DiaryEntry:
     """記録のある日も本文全体を置き換え、旧スコアは保持する。"""
     row = db.scalar(
-        select(DiaryEntry).where(DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.entry_date == day)
+        select(DiaryEntry).where(DiaryEntry.user_id == db.info["uid"], DiaryEntry.entry_date == day)
     )
     version = payload.expected_updated_at
     if (row.updated_at if row else None) != version:
@@ -29,7 +28,7 @@ def save_page(db: Session, day: date, payload: PageInput) -> DiaryEntry:
     values["sleep_hours"] = None if payload.sleep_minutes is None else payload.sleep_minutes / 60
     values["updated_at"] = now
     if row is None:
-        row = DiaryEntry(user_id=DEFAULT_USER_ID, entry_date=day, created_at=now, **values)
+        row = DiaryEntry(user_id=db.info["uid"], entry_date=day, created_at=now, **values)
         db.add(row)
     else:
         if payload.diary_text != row.diary_text:

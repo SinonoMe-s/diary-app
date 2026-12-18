@@ -10,7 +10,7 @@ function validTask(row) {
 async function loadTasks() {
   try {
     const rows = [];
-    if (server) rows.push(...await api("/notebook/tasks"));
+    if (server || vault) rows.push(...await api("/notebook/tasks"));
     else {
       for (let i=0;i<localStorage.length;i++) {
         const key = localStorage.key(i);
@@ -39,7 +39,7 @@ function refreshTaskLabel() {
 async function updateTask(item, deleting = false) {
   const {id,...payload} = item;
   let next;
-  if (server) {
+  if (server || vault) {
     const path = "/notebook/tasks/"+id;
     next = deleting ? await api(path+"?version="+item.version,"DELETE") : await api(path,"PUT",payload);
   } else {
@@ -144,7 +144,7 @@ function previousDayNote() {
 actions({
   tasks: async () => {
     const day = state.day;
-    if (tasksUnavailable || server) await loadTasks();
+    if (tasksUnavailable || server || vault) await loadTasks();
     if (state.day===day && state.tab==="home" && !modal.open) taskDialog();
   },
   "previous-note":previousDayNote,

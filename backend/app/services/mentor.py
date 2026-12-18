@@ -11,7 +11,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.constants import DEFAULT_USER_ID
 from app.models.diary_entry import DiaryEntry
 from app.schemas.notebook import MentorInput, MentorResponse
 from app.services.consult_service import ConsultRateLimitError
@@ -53,7 +52,7 @@ def answer(db: Session, payload: MentorInput) -> MentorResponse:
     rows = list(
         db.scalars(
             select(DiaryEntry)
-            .where(DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.id.in_(versions))
+            .where(DiaryEntry.user_id == db.info["uid"], DiaryEntry.id.in_(versions))
             .order_by(DiaryEntry.entry_date)
         )
     )

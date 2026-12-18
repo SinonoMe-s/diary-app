@@ -134,6 +134,17 @@ def check_layout(page: Page, geometry: list, where: str) -> None:
     })"""), where
 
 
+def authenticate(page, name="writer", register=True):
+    if register:
+        page.locator("#switchAuth").click()
+    page.locator("[name=username]").fill(name)
+    page.locator("[name=password]").fill("testing12345")
+    if register:
+        page.locator("[name=confirm]").fill("testing12345")
+    page.locator("#credentials button").click()
+    expect(page.locator("#diary")).to_be_visible(timeout=12000)
+
+
 def exercise(browser: Browser, mode: str, width: int, height: int) -> None:
     with test_app(mode) as url:
         page = browser.new_page(
@@ -161,6 +172,10 @@ def exercise(browser: Browser, mode: str, width: int, height: int) -> None:
         geometry = []
         try:
             page.goto(url)
+            if mode == "server":
+                authenticate(page)
+            else:
+                page.click("#guest")
             expect(page.locator("#diary")).to_be_visible()
             check_layout(page, geometry, "home")
             assert (

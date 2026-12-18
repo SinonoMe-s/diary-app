@@ -8,7 +8,6 @@ from fastapi import APIRouter, HTTPException, Path
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
-from app.constants import DEFAULT_USER_ID
 from app.models.task import Task
 from app.routers import DbSession
 from app.schemas.task import TaskData, TaskOut
@@ -21,7 +20,7 @@ CONFLICT = "別の画面で用件が変更されています。最新の内容�
 @router.get("", response_model=list[TaskOut])
 def get_tasks(db: DbSession) -> list[TaskOut]:
     """日付順の用件を取得する。"""
-    rows = db.scalars(select(Task).where(Task.user_id == DEFAULT_USER_ID).order_by(Task.day.desc()))
+    rows = db.scalars(select(Task).where(Task.user_id == db.info["uid"]).order_by(Task.day.desc()))
     return [TaskOut.model_validate(row) for row in rows]
 
 
@@ -33,7 +32,7 @@ def put_task(task_id: TaskId, payload: TaskData, db: DbSession) -> TaskOut:
     if payload.version == 0:
         row = Task(
             id=task_id,
-            user_id=DEFAULT_USER_ID,
+            user_id=db.info["uid"],
             day=payload.day,
             title=payload.title,
             done=payload.done,
@@ -44,7 +43,7 @@ def put_task(task_id: TaskId, payload: TaskData, db: DbSession) -> TaskOut:
         result = db.execute(
             update(Task)
             .where(
-                Task.user_id == DEFAULT_USER_ID,
+                Task.user_id == db.info["uid"],
                 Task.id == task_id,
                 Task.version == payload.version,
                 Task.day == payload.day,
@@ -68,7 +67,7 @@ def put_task(task_id: TaskId, payload: TaskData, db: DbSession) -> TaskOut:
 def delete_task(task_id: TaskId, version: int, db: DbSession) -> None:
     """版の一致した用件だけを削除する。"""
     result = db.execute(
-        delete(Task).where(Task.user_id == DEFAULT_USER_ID, Task.id == task_id, Task.version == version)
+        delete(Task).where(Task.user_id == db.info["uid"], Task.id == task_id, Task.version == version)
     )
     if result.rowcount != 1:
         db.rollback()

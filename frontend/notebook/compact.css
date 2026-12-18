@@ -255,3 +255,11 @@
   .sleepRow [data-cmd="repeat-sleep"] span{display:none}
   .sleepDay{display:block;font-size:11px;line-height:1.5;font-weight:400;color:var(--tone)}
 }
+.locked .book,.locked #modal{display:none}
+body.locked{overflow:auto;padding:16px}
+#loginPanel{width:min(100%,430px);margin:auto;padding:clamp(22px,5vw,40px);background:var(--grain),var(--paper);border:6px solid var(--deep);border-radius:16px;box-shadow:0 12px 38px #243e3736}
+#loginPanel h1{margin:26px 0 6px;border-top:1px solid var(--edge);padding-top:20px;font-size:24px}
+#loginPanel form{margin:20px 0 8px;gap:14px}
+#loginPanel input{font-size:16px}
+#loginPanel .danger:empty{display:none}
+#switchAuth{width:100%}

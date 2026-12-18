@@ -17,6 +17,8 @@ SCRIPTS = (
     "mentor",
     "tasks",
     "settings",
+    "vault",
+    "account",
     "app",
 )
 STYLES = ("book", "editor", "pages", "compact")

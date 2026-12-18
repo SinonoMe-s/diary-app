@@ -30,6 +30,10 @@ def empty_tables() -> None:
     """各テストを空のデータから始める。"""
     Base.metadata.drop_all(engine)
     initialize_database(engine)
+    token = client.post(
+        "/auth/register", json={"username": "test-user", "password": "sample-login-123"}
+    ).json()["token"]
+    client.headers["Authorization"] = "Bearer " + token
     get_settings().gemini_api_key = get_settings().weather_api_key = None
 
 
@@ -318,3 +322,56 @@ def test_legacy_chat_never_sends_unselected_records() -> None:
         assert "内緒の散歩" in str(send.call_args.kwargs["json"])
     for url in ("/", "/settings", "/entries", "/notebook/tasks"):
         assert client.get(url).headers["cache-control"] == "no-store"
+
+
+def test_account_isolation_and_revocation() -> None:
+    creds = {"username": "reader2", "password": "not-my-real-password"}
+    other = TestClient(app)
+    for path in (
+        "/entries",
+        "/settings",
+        "/notebook/tasks",
+        "/notebook/services",
+        "/settings/weather",
+        "/auth/me",
+    ):
+        assert other.get(path).status_code == 401
+    assert other.put(PAGE, json={}).status_code == 401
+    first = client.put(PAGE, json={"expected_updated_at": None, "diary_text": "Aだけの本文"}).json()
+    task = "/notebook/tasks/" + "a" * 32
+    data = {"day": DAY, "title": "Aの用件", "done": False, "version": 0}
+    client.put(task, json=data).raise_for_status()
+    client.put(
+        "/settings", json={"location_name": "Aの地点", "latitude": 35, "longitude": 135}
+    ).raise_for_status()
+    token = other.post("/auth/register", json=creds).json()["token"]
+    other.headers["Authorization"] = "Bearer " + token
+    assert other.get("/entries").json() == []
+    assert other.get("/settings").json()["location_name"] != "Aの地点"
+    assert other.get("/notebook/tasks").json() == []
+    assert other.put(task, json={**data, "version": 1}).status_code == 409
+    assert other.delete(task + "?version=1").status_code == 409
+    path = f"/entries/{first['id']}"
+    assert other.get(path).status_code == 404
+    assert other.delete(path).status_code == 404
+    assert other.put(path, json={"diary_text": "変更"}).status_code == 404
+    assert other.post(path + "/analysis").status_code == 404
+    assert other.delete(PAGE, params={"version": first["updated_at"]}).status_code == 409
+    assert (
+        other.post(
+            "/notebook/mentor",
+            json={
+                "question": "何をした？",
+                "metric": "weather",
+                "sources": [{"id": first["id"], "updated_at": first["updated_at"]}],
+            },
+        ).status_code
+        == 409
+    )
+    other.put(PAGE, json={"expected_updated_at": None, "diary_text": "Bだけの本文"}).raise_for_status()
+    assert client.get("/entries").json()[0]["diary_text"] == "Aだけの本文"
+    assert other.post("/auth/logout").status_code == 204
+    assert other.get("/entries").status_code == 401
+    assert other.post("/auth/login", json={**creds, "password": "invalid-123"}).status_code == 401
+    other.headers["Authorization"] = "Bearer " + other.post("/auth/login", json=creds).json()["token"]
+    assert other.get("/entries").json()[0]["diary_text"] == "Bだけの本文"

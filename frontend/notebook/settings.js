@@ -3,6 +3,7 @@ function renderSettings() {
   const size = state.preferences.size || "medium";
   main.innerHTML = `<div class="settingsContent">
     <h1>設定</h1>
+    ${account ? `<div class="settingSection"><div class="settingLine"><b>${esc(account.username)}</b><button class="secondary" data-cmd="logout">ログアウト</button></div><p class="muted">下書きはこのタブだけに残ります。タブを閉じる前やログアウト前に保存してください。${server?"ログインは12時間有効です。":"再読み込み時には再ログインが必要です。"}</p></div>` : '<button class="secondary" data-cmd="leave-guest">ログイン画面へ</button>'}
     <div class="settingSection">
       <div class="subhead"><h2>本文の文字サイズ</h2></div>
       <div class="segment size" role="group" aria-label="本文の文字サイズ">
@@ -13,16 +14,16 @@ function renderSettings() {
     </div>
     <div class="settingSection">
       <h2>記録の保存先</h2>
-      <p class="settingLine">${server ? "サーバー版 ・ 専用の SQLite" : "単体版 ・ このブラウザ内"}　<b>${state.records.size}日分</b></p>
+      <p class="settingLine">${server ? "サーバー版 ・ 専用の SQLite" : vault ? "単体版 ・ 暗号化して保存" : "単体版 ・ 共有（暗号化なし）"}　<b>${state.records.size}日分</b></p>
       <p class="muted">${server ? "保存した日記はこのサーバーに残ります。未保存の下書きはこのブラウザだけで保持します。" :
-        "日記と下書きはこのブラウザ内に残ります。ファイルを移動したり閲覧データを消したりすると、記録を読めなくなることがあります。"}</p>
+        "日記はこのブラウザ内に残ります。ファイルを移動したり閲覧データを消したりすると、記録を読めなくなることがあります。"}</p>
       <div class="buttonRow leftButtons">
         <button class="secondary" data-cmd="backup">${icon("download",17)}バックアップ</button>
-        ${server ? "" : `<button class="secondary" data-cmd="restore">${icon("upload",17)}読み込む</button>
+        ${server || vault ? "" : `<button class="secondary" data-cmd="restore">${icon("upload",17)}読み込む</button>
         <input type="file" hidden accept=".json,application/json" id="backupFile">`}
         <button class="quiet" data-cmd="csv">CSVで保存</button>
       </div>
-      <p class="hint">バックアップには保存済みの記録と用件、CSVには日記を含みます。どちらも下書きは含みません。JSONは単体版で読み込めます。</p>
+      <p class="hint">バックアップには保存済みの記録と用件、CSVには日記を含みます。どちらも下書きは含みません。書き出したファイルは暗号化されません。JSONは以前の手帳で読み込めます。</p>
       ${state.drafts.size ? `<button data-cmd="drafts" class="textButton">保存前の下書き　${state.drafts.size}件</button>` : ""}
     </div>
     <div class="settingSection">
@@ -107,7 +108,7 @@ function downloadDay(day = state.day) {
   download(text,"text/plain;charset=utf-8",day + "-日記.txt");
 }
 async function backup() {
-  if (server) await loadTasks();
+  if (server || vault) await loadTasks();
   if (tasksUnavailable) return toast("用件を読み込めません。日記のみ保存する場合は「CSVで保存」をお使いください。",5500);
   const entries = sortedEntries().map(row => ({...editorFields(row),entry_date:row.entry_date,
     mood_score:row.mood_score ?? null, mood_label:row.mood_label || null, ai_summary:row.ai_summary || null,

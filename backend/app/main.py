@@ -4,26 +4,34 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
-from fastapi.responses import HTMLResponse
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from app.database import SessionLocal, engine, initialize_database
-from app.routers import ai, entries, notebook, settings, tasks
-from app.services import user_settings_service
+from app.database import engine, initialize_database
+from app.routers import ai, auth, entries, notebook, settings, tasks
 
 # 必要なテーブルと互換性のある任意列を追加する。
 initialize_database(engine)
 
-# user_settingsが空の場合、.envの値(無ければダミー値)で自宅地域を初期シードする
-with SessionLocal() as _db:
-    user_settings_service.get_or_create_settings(_db)
-
 app = FastAPI(title="日々のノート API", version="0.2.0")
 
+app.include_router(auth.router)
 app.include_router(entries.router)
 app.include_router(settings.router)
 app.include_router(ai.router)
 app.include_router(notebook.router)
 app.include_router(tasks.router)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """エラー応答にパスワードや本文を含めない。"""
+    message = (
+        "ユーザー名は半角英数字・_・- で3〜40文字、パスワードは10〜128文字で入力してください。"
+        if request.url.path.startswith("/auth/")
+        else "入力した値と日付を確認してください。"
+    )
+    return JSONResponse(status_code=422, content={"detail": message})
 
 
 @app.middleware("http")

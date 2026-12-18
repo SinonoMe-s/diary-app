@@ -5,7 +5,16 @@ from __future__ import annotations
 import json
 import shutil
 
-from browser_smoke import PW, check_layout, click, day, save, tab, test_app
+from browser_smoke import (
+    PW,
+    authenticate,
+    check_layout,
+    click,
+    day,
+    save,
+    tab,
+    test_app,
+)
 from playwright.sync_api import Browser, Route, expect, sync_playwright
 
 
@@ -15,6 +24,7 @@ def sample_layout(browser: Browser) -> None:
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url)
+        page.click("#guest")
         tab(page, "review")
         click(page, "example")
         for metric in ("sleep", "pressure", "delta", "weather"):
@@ -66,9 +76,11 @@ def multitab(browser: Browser) -> None:
         context = browser.new_context(locale="ja-JP")
         one, two = context.new_page(), context.new_page()
         one.goto(url)
+        one.click("#guest")
         one.fill("#diary", "もとの記録")
         save(one)
         two.goto(url)
+        two.click("#guest")
         expect(two.locator("#diary")).to_have_value("もとの記録")
         two.fill("#diary", "別タブの下書き")
         one.fill("#diary", "先に保存した記録")
@@ -104,6 +116,7 @@ def time_and_backups(browser: Browser) -> None:
         page = browser.new_page(locale="ja-JP", viewport={"width": 320, "height": 620})
         page.clock.set_fixed_time("2026-12-31T14:59:00Z")
         page.goto(url)
+        page.click("#guest")
         page.fill("#diary", "この記録は大晦日")
         page.select_option("#hours", "23")
         page.select_option("#minutes", "54")
@@ -148,6 +161,7 @@ def time_and_backups(browser: Browser) -> None:
         new = browser.new_page(locale="ja-JP")
         new.clock.set_fixed_time("2026-12-31T15:01:00Z")
         new.goto(url)
+        new.click("#guest")
         tab(new, "settings")
         new.set_input_files("#backupFile", path)
         new.click("#confirmImport")
@@ -167,6 +181,10 @@ def task_flow(browser: Browser, mode: str) -> None:
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(url)
+        if mode == "static":
+            page.click("#guest")
+        if mode == "server":
+            authenticate(page)
         click(page, "prev-day")
         page.fill("#diary", "朝は曇っていた。\n買い物に行った。\n夕方は晴れた。")
         page.select_option("#hours", "7")
@@ -218,6 +236,8 @@ def delayed_requests(browser: Browser) -> None:
         pending = []
         path = "**/notebook/pages/*"
         page.goto(url)
+        authenticate(page)
+        headers = {"Authorization": "Bearer " + page.evaluate("sessionStorage.getItem('hibi.auth.v1')")}
         page.fill("#diary", "今日の記録")
         save(page)
         click(page, "prev-day")
@@ -236,7 +256,10 @@ def delayed_requests(browser: Browser) -> None:
         click(page, "prev-day")
         expect(page.locator("#save")).to_be_enabled()
         expect(page.locator("#saveStatus")).to_contain_text("下書き")
-        saved = {r["entry_date"]: r["diary_text"] for r in page.request.get(url + "entries").json()}
+        saved = {
+            r["entry_date"]: r["diary_text"]
+            for r in page.request.get(url + "entries", headers=headers).json()
+        }
         assert saved == {day(0): "今日の記録", day(1): "昨日の朝"}
         page.route("**/entries", lambda route: route.abort())
         page.reload()
@@ -274,9 +297,13 @@ def mocked_services(browser: Browser) -> None:
     with test_app("server") as url:
         page = browser.new_page(locale="ja-JP", viewport={"width": 390, "height": 844})
         page.set_default_timeout(7500)
+        page.goto(url)
+        authenticate(page)
+        headers = {"Authorization": "Bearer " + page.evaluate("sessionStorage.getItem('hibi.auth.v1')")}
         api = page.request
         response = api.post(
             url + "entries",
+            headers=headers,
             data={
                 "entry_date": day(1),
                 "diary_text": "昨日だけの秘密",
@@ -337,7 +364,7 @@ def mocked_services(browser: Browser) -> None:
         click(page, "close")
         page.select_option("#hours", "6")
         save(page)
-        old_after = api.get(url + f"entries/{old['id']}").json()
+        old_after = api.get(url + f"entries/{old['id']}", headers=headers).json()
         assert (
             old_after["mood_score"] == -1
             and old_after["self_mood"] is None

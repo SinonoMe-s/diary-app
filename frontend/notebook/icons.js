@@ -1,5 +1,6 @@
 // 線画はすべてこのファイルに収録。外部フォントや通信を必要としない。
 const glyphs = {
+  tasks: '<path d="M20 12v7q0 2-2 2H5q-2 0-2-2V6q0-2 2-2h9"/><path d="m8 11 4 4L21 4"/>',
   brand: '<path d="M2 5.5C6 4.5 9 5.4 12 7.8c3-2.4 6-3.3 10-2.3v14c-4-1-7-.5-10 1.5-3-2-6-2.5-10-1.5z" fill="#e1eee2"/><path d="M12 8v13M5.2 9.5q2-.1 3.8 1M5.2 13.4q2-.1 3.8 1"/><path d="M15.5 2v11l2-1.8 2 1.8V2Z" fill="#cc7549" stroke="#b96738" stroke-width="1"/>',
   book: '<path d="M2.5 4.5q4.9-1.5 9.5 1.5 4.6-3 9.5-1.5v15q-5-1.5-9.5 1-4.5-2.5-9.5-1zM12 6v14"/>',
   chart: '<path d="M3 4v16h18M6.5 14.5l4-5 4 2 6-7"/><circle cx="10.5" cy="9.5" r="1" fill="currentColor"/><circle cx="14.5" cy="11.5" r="1" fill="currentColor"/>',

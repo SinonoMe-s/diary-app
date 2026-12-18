@@ -78,10 +78,11 @@ function pageOptions() {
   const draft = state.drafts.has(day);
   const row = state.records.get(day);
   const legacy = row?.mood_score != null;
+  const oldScale = row?.mood_label === "本人の記録" && Math.abs(row.mood_score) <= 2 ? "旧尺度（5段階）" : "旧尺度（−5〜＋5）";
   const canAnalyze = row?.diary_text.trim() && !draft && state.services.gemini;
   openModal(fullDay(day), `<div class="stack">
     <p class="muted">睡眠は起きた日の記録です。昨夜からの睡眠をこの日付に残せます。</p>
-    ${legacy ? `<p>旧尺度（−5〜＋5）　${esc(row.mood_score)} ・ ${esc(row.mood_label || "不明")}<br><span class="hint">本人の気分（1〜10）とは別に保管します。</span></p>` : ""}
+    ${legacy ? `<p>${oldScale}　${esc(row.mood_score)} ・ ${esc(row.mood_label || "出所不明")}<br><span class="hint">本人の気分（1〜10）とは別に保管します。</span></p>` : ""}
     ${row?.ai_summary ? `<h3>AIによる一日のまとめ</h3><p>${esc(row.ai_summary)}</p>${draft ? '<p class="hint">保存済みの本文に対するまとめです。</p>' : ""}` : ""}
     ${row && row.diary_text.trim() ? `<div class="serviceLine">
       ${canAnalyze ? `<button class="secondary" data-cmd="analyze">${icon("sparkles",17)}一日のまとめを${row.ai_summary ? "更新" : "作成"}</button>
@@ -97,6 +98,7 @@ function pageOptions() {
 }
 function confirmErase(removeEntry) {
   const day = state.day;
+  const version = revision(state.records.get(day));
   const name = removeEntry ? "記録を削除" : "下書きを破棄";
   openModal(dayText(day) + "の" + name, `<p>${removeEntry ? "この日の本文と気分・睡眠・天気の記録を削除します。元に戻せません。" :
     state.records.has(day) ? "入力中の内容を破棄し、前回保存した記録に戻します。" : "この日の入力中の内容を破棄します。"}</p>
@@ -110,6 +112,7 @@ function confirmErase(removeEntry) {
       if (state.busy.has(day)) throw Error("保存完了後にお試しください。");
       if (removeEntry) {
         const row = state.records.get(day);
+        if (!row || revision(row) !== version) throw Error("記録が変更されたため削除を中止しました。");
         if (server) await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");
         else {
           if (revision(readKey(keyFor("entry",day))) !== revision(row)) throw Error("別の画面で変更されました。読み直してください。");
@@ -121,7 +124,7 @@ function confirmErase(removeEntry) {
       state.errors.delete(day);
       if (btn.isConnected) closeModal();
       if (state.day === day) render();
-      toast(dayText(day) + "の" + name + "しました。");
+      toast(dayText(day) + (removeEntry ? "の記録を削除しました。" : "の下書きを破棄しました。"));
     } catch (error) { btn.disabled = false; modalError(error.message); }
   };
 }

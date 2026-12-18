@@ -90,17 +90,20 @@ def analyze_mood(diary_text: str) -> MoodAnalysis | None:
     except httpx.HTTPError:
         logger.warning("Gemini APIへの接続に失敗しました")
         return None
-    except (KeyError, IndexError, json.JSONDecodeError):
+    except (KeyError, IndexError, ValueError, TypeError, AttributeError):
         logger.warning("Gemini APIのレスポンス形式が想定外でした")
         return None
 
     try:
-        return MoodAnalysis(
-            mood_score=int(parsed["mood_score"]),
-            mood_label=str(parsed["mood_label"]),
-            keywords=[str(keyword) for keyword in parsed.get("keywords", [])],
-            summary=str(parsed["summary"]),
-        )
+        score = parsed["mood_score"]
+        label = parsed["mood_label"]
+        terms = parsed.get("keywords", [])
+        summary = parsed["summary"]
+        if (type(score) is not int or not -5 <= score <= 5 or not isinstance(label, str)
+                or not isinstance(terms, list) or not all(isinstance(k, str) for k in terms)
+                or not isinstance(summary, str) or not summary.strip()):
+            return None
+        return MoodAnalysis(mood_score=score, mood_label=label, keywords=terms, summary=summary.strip())
     except (KeyError, TypeError, ValueError):
         logger.warning("Gemini APIのレスポンス形式が想定外でした(JSONフィールド不足)")
         return None

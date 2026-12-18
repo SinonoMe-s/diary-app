@@ -2,7 +2,7 @@
 <html lang="ja" data-mode="local">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
   <meta name="theme-color" content="#244f4d">
   <meta name="color-scheme" content="light">
   <meta name="referrer" content="no-referrer">
@@ -439,6 +439,36 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
   .example .dialogBody{padding-inline:12px}
   .example .chartMetric,.example .chartDate{font-size:10px}
 }
+.newTask{display:flex;align-items:center;gap:10px;margin:16px 0}
+.newTask input{font-size:16px;flex:1}
+.newTask button{flex:none}
+.taskItem{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--edge)}
+.taskCheck{justify-content:flex-start;flex:1;text-align:left;gap:12px;min-height:43px;padding:5px 0;line-height:1.6;overflow-wrap:anywhere}
+.taskCheck>span:first-child{width:21px;height:21px;flex:none;border:1px solid #94ab9d;border-radius:5px;display:grid;place-items:center}
+.taskCheck[aria-pressed=true]>span:first-child{background:var(--green);color:white}
+.taskCheck[aria-pressed=true]>span:last-child{color:var(--muted);text-decoration:line-through}
+.taskCheck small{display:block;font-size:12px;color:#946239}
+#taskButton small{display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--wash);color:var(--green);font-size:11px;line-height:18px}
+.toolGroup button[data-cmd="previous-note"] span{margin-left:-6px}
+@container paper (max-width:530px) {
+  .toolGroup [data-cmd="previous-note"] span{display:none}
+  .toolGroup{gap:3px}
+  .editorTools .quiet{gap:4px;padding:2px 4px}
+}
+@container paper (max-width:365px) {
+  .toolGroup{gap:1px}
+  .editorTools .quiet{gap:3px;padding:2px 3px;font-size:12px;min-height:38px}
+  .editorTools .quiet .icon{width:15px}
+  .toolGroup:has([data-cmd="previous-note"]) [data-cmd="timestamp"] .icon{display:none}
+  #count{font-size:11px;padding:0 1px;white-space:nowrap}
+}
+@container paper (max-width:326px) {
+  .toolGroup:has([data-cmd="previous-note"]) [data-cmd="previous-note"] .icon{display:none}
+  .editorTools .quiet{font-size:11px}
+}
+@media(max-width:620px){
+  .toolGroup:has([data-cmd="previous-note"]) button{white-space:nowrap}
+}
 
 /* 6週の月や低い画面でも日付と一言が重ならないようにする。 */
 @media(min-width:861px){
@@ -842,6 +872,7 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
   "use strict";
 // 線画はすべてこのファイルに収録。外部フォントや通信を必要としない。
 const glyphs = {
+  tasks: '<path d="M20 12v7q0 2-2 2H5q-2 0-2-2V6q0-2 2-2h9"/><path d="m8 11 4 4L21 4"/>',
   brand: '<path d="M2 5.5C6 4.5 9 5.4 12 7.8c3-2.4 6-3.3 10-2.3v14c-4-1-7-.5-10 1.5-3-2-6-2.5-10-1.5z" fill="#e1eee2"/><path d="M12 8v13M5.2 9.5q2-.1 3.8 1M5.2 13.4q2-.1 3.8 1"/><path d="M15.5 2v11l2-1.8 2 1.8V2Z" fill="#cc7549" stroke="#b96738" stroke-width="1"/>',
   book: '<path d="M2.5 4.5q4.9-1.5 9.5 1.5 4.6-3 9.5-1.5v15q-5-1.5-9.5 1-4.5-2.5-9.5-1zM12 6v14"/>',
   chart: '<path d="M3 4v16h18M6.5 14.5l4-5 4 2 6-7"/><circle cx="10.5" cy="9.5" r="1" fill="currentColor"/><circle cx="14.5" cy="11.5" r="1" fill="currentColor"/>',
@@ -1112,6 +1143,7 @@ async function loadData() {
     }
   }
   state.loaded = true;
+  if (!state.loadError) await loadTasks();
   for (const [day, draft] of state.drafts) {
     if (state.records.has(day) && samePage(draft.page, state.records.get(day))) removeDraft(day);
   }
@@ -1196,7 +1228,11 @@ async function saveCurrent() {
   if (state.loadError) return toast("記録の読み込みに失敗したため保存を保留しました。");
   const draft = state.drafts.get(day);
   if (!draft) return toast(state.records.has(day) ? "変更はありません。" : "本文・気分・睡眠・天気のどれかを記録できます。");
-  if (!hasPage(draft.page)) return toast("日記を削除する場合は「•••」から下書きを破棄し、記録を削除してください。");
+  if (!hasPage(draft.page)) {
+    if (!state.records.has(day)) return toast("本文か、残しておきたい記録を入力してください。");
+    if (draft.base !== revision(state.records.get(day))) return showConflict(day);
+    return confirmErase(true);
+  }
   const page = {...draft.page};
   const base = draft.base;
   state.busy.add(day);
@@ -1461,6 +1497,8 @@ function renderHome() {
     <div class="editorTools">
       <span id="count"></span>
       <div class="toolGroup">
+        ${state.records.has(shift(day,-1)) ? `<button class="quiet" data-cmd="previous-note" title="前日の振り返り">${icon("book",16)}${day === today() ? "昨日" : "前日"}<span>のまとめ</span></button>` : ""}
+        <button class="quiet" data-cmd="tasks" id="taskButton">${taskLabel()}</button>
         <button class="quiet" data-cmd="timestamp" title="カーソル位置に現在時刻を挿入">${icon("clock",16)}時刻を挿入</button>
         <button class="quiet" data-cmd="focus" id="focusButton">${icon("expand",16)}集中</button>
       </div>
@@ -1693,10 +1731,11 @@ function pageOptions() {
   const draft = state.drafts.has(day);
   const row = state.records.get(day);
   const legacy = row?.mood_score != null;
+  const oldScale = row?.mood_label === "本人の記録" && Math.abs(row.mood_score) <= 2 ? "旧尺度（5段階）" : "旧尺度（−5〜＋5）";
   const canAnalyze = row?.diary_text.trim() && !draft && state.services.gemini;
   openModal(fullDay(day), `<div class="stack">
     <p class="muted">睡眠は起きた日の記録です。昨夜からの睡眠をこの日付に残せます。</p>
-    ${legacy ? `<p>旧尺度（−5〜＋5）　${esc(row.mood_score)} ・ ${esc(row.mood_label || "不明")}<br><span class="hint">本人の気分（1〜10）とは別に保管します。</span></p>` : ""}
+    ${legacy ? `<p>${oldScale}　${esc(row.mood_score)} ・ ${esc(row.mood_label || "出所不明")}<br><span class="hint">本人の気分（1〜10）とは別に保管します。</span></p>` : ""}
     ${row?.ai_summary ? `<h3>AIによる一日のまとめ</h3><p>${esc(row.ai_summary)}</p>${draft ? '<p class="hint">保存済みの本文に対するまとめです。</p>' : ""}` : ""}
     ${row && row.diary_text.trim() ? `<div class="serviceLine">
       ${canAnalyze ? `<button class="secondary" data-cmd="analyze">${icon("sparkles",17)}一日のまとめを${row.ai_summary ? "更新" : "作成"}</button>
@@ -1712,6 +1751,7 @@ function pageOptions() {
 }
 function confirmErase(removeEntry) {
   const day = state.day;
+  const version = revision(state.records.get(day));
   const name = removeEntry ? "記録を削除" : "下書きを破棄";
   openModal(dayText(day) + "の" + name, `<p>${removeEntry ? "この日の本文と気分・睡眠・天気の記録を削除します。元に戻せません。" :
     state.records.has(day) ? "入力中の内容を破棄し、前回保存した記録に戻します。" : "この日の入力中の内容を破棄します。"}</p>
@@ -1725,6 +1765,7 @@ function confirmErase(removeEntry) {
       if (state.busy.has(day)) throw Error("保存完了後にお試しください。");
       if (removeEntry) {
         const row = state.records.get(day);
+        if (!row || revision(row) !== version) throw Error("記録が変更されたため削除を中止しました。");
         if (server) await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");
         else {
           if (revision(readKey(keyFor("entry",day))) !== revision(row)) throw Error("別の画面で変更されました。読み直してください。");
@@ -1736,7 +1777,7 @@ function confirmErase(removeEntry) {
       state.errors.delete(day);
       if (btn.isConnected) closeModal();
       if (state.day === day) render();
-      toast(dayText(day) + "の" + name + "しました。");
+      toast(dayText(day) + (removeEntry ? "の記録を削除しました。" : "の下書きを破棄しました。"));
     } catch (error) { btn.disabled = false; modalError(error.message); }
   };
 }
@@ -2300,6 +2341,164 @@ actions({
   },
 });
 
+// 用件は独立した記録。日記の本文・気分集計・メンターへの共有に含めない。
+const tasks = new Map();
+const taskDrafts = new Map();
+let tasksUnavailable = false;
+function validTask(row) {
+  return row && typeof row.id === "string" && /^[\da-f]{32}$/.test(row.id) &&
+    validDay(row.day) && row.day <= today() && typeof row.title === "string" && row.title.trim() &&
+    row.title.length<=200 && typeof row.done === "boolean" && Number.isInteger(row.version) && row.version > 0;
+}
+async function loadTasks() {
+  try {
+    const rows = [];
+    if (server) rows.push(...await api("/notebook/tasks"));
+    else {
+      for (let i=0;i<localStorage.length;i++) {
+        const key = localStorage.key(i);
+        if (key?.startsWith(keyFor("task"))) rows.push(readKey(key));
+      }
+    }
+    tasks.clear();
+    for (const row of rows) if (validTask(row)) tasks.set(row.id,row);
+    tasksUnavailable = false;
+  } catch { tasksUnavailable = true; }
+}
+function taskId() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,"0")).join("");
+}
+function tasksFor(day) {
+  return [...tasks.values()].filter(t=>t.day === day || (day === today() && t.day<day && !t.done))
+    .sort((a,b)=>Number(a.done)-Number(b.done) || b.day.localeCompare(a.day));
+}
+function taskLabel() {
+  const count = tasksFor(state.day).filter(t=>!t.done).length;
+  return icon("tasks",16) + "用件" + (count ? `<small>${count}</small>` : "");
+}
+function refreshTaskLabel() {
+  if ($("#taskButton")) $("#taskButton").innerHTML = taskLabel();
+}
+async function updateTask(item, deleting = false) {
+  const {id,...payload} = item;
+  let next;
+  if (server) {
+    const path = "/notebook/tasks/"+id;
+    next = deleting ? await api(path+"?version="+item.version,"DELETE") : await api(path,"PUT",payload);
+  } else {
+    const key = keyFor("task",id);
+    const current = readKey(key);
+    if ((current?.version || 0) !== item.version) throw Error("別の画面で変更されています。用件を開き直してください。");
+    if (deleting) localStorage.removeItem(key);
+    else {
+      next = {...item,version:item.version+1};
+      writeKey(key,next);
+    }
+  }
+  if (deleting) tasks.delete(id);
+  else tasks.set(id,next);
+  refreshTaskLabel();
+}
+function taskList(day) {
+  const rows = tasksFor(day);
+  return rows.map(t=>`<div class="taskItem ${t.done ? "completed" : ""}">
+    <button class="taskCheck" type="button" data-task="${t.id}" data-action="check" aria-pressed="${t.done}">
+      <span>${t.done ? icon("check",15) : ""}</span><span>${esc(t.title)}
+      ${t.day !== day ? `<small>${dayText(t.day)}から持ち越し</small>` : ""}</span></button>
+    <button class="iconButton" type="button" data-task="${t.id}" data-action="edit" aria-label="${esc(t.title)}の編集">${icon("pencil",16)}</button>
+    </div>`).join("") || '<p class="blank">用件はまだありません。</p>';
+}
+function taskDialog(editId = "") {
+  const day = state.day;
+  const edit = tasks.get(editId);
+  const formTitle = edit ? dayText(edit.day) + "の用件を編集" : dayText(day) + "の用件";
+  openModal(formTitle, `<form id="taskForm">
+    <p class="muted">${day === today() ? "前日までの未完了の用件も表示します。" : "未完了の用件は今日の一覧にも表示されます。"}日記とは別に保存されます。</p>
+    <div class="newTask"><input name="title" aria-label="用件の内容" maxlength="200" autocomplete="off" placeholder="やることを一つ" required value="${esc(edit?.title ?? taskDrafts.get(day))}">
+      <button class="primary">${edit ? "更新" : "追加"}</button></div>
+    <div class="dialogError" role="alert"></div>
+    ${edit ? `<div class="buttonRow"><button type="button" class="quiet danger" data-action="delete">削除する</button>
+        <button type="button" class="secondary" data-action="back">一覧へ戻る</button></div>` :
+      `<div class="taskList">${taskList(day)}</div>`}
+    </form>`,"taskModal",edit ? "input" : "");
+  const form = $("#taskForm");
+  const input = form.elements.title;
+  if (!edit) input.oninput = () => taskDrafts.set(day,input.value);
+  if (tasksUnavailable) {
+    modalError("用件を読み込めませんでした。閉じてから開き直してください。");
+    form.querySelector(".primary").disabled = true;
+    $(".taskList").replaceChildren();
+    return;
+  }
+  async function commit(item, deleting=false, adding=false) {
+    const buttons = $$("button",form);
+    for (const button of buttons) button.disabled = true;
+    input.disabled = true;
+    try {
+      await updateTask(item,deleting);
+      if (adding) taskDrafts.delete(day);
+      if (form.isConnected && modal.open) {
+        taskDialog();
+        if (adding) $("#taskForm input").focus();
+      }
+    } catch (error) {
+      if (form.isConnected && modal.open) {
+        for (const button of buttons) button.disabled = false;
+        input.disabled = false;
+        modalError(error.status || /別の画面/.test(error.message) ? error.message : "用件を保存できませんでした。");
+      } else toast("用件を保存できませんでした。");
+    }
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    const title = input.value.trim();
+    if (!title) return modalError("用件を入力してください。");
+    const item = edit ? {...edit,title} : {id:taskId(),title,day,done:false,version:0};
+    commit(item,false,!edit);
+  };
+  form.onclick = event => {
+    const btn = event.target.closest("[data-action]");
+    if (!btn || btn.disabled) return;
+    const task = tasks.get(btn.dataset.task);
+    if (btn.dataset.action === "check" && task) commit({...task,done:!task.done});
+    if (btn.dataset.action === "edit" && task) taskDialog(task.id);
+    if (btn.dataset.action === "back") taskDialog();
+    if (btn.dataset.action === "delete") {
+      btn.textContent = "削除を確定";
+      btn.dataset.action = "confirm";
+    } else if (btn.dataset.action === "confirm") commit(edit,true);
+  };
+}
+function previousDayNote() {
+  const day = shift(state.day,-1);
+  const row = state.records.get(day);
+  if (!row) return;
+  const tasksOpen = [...tasks.values()].filter(t=>t.day === day && !t.done);
+  const delta = difference(row,state.records.get(shift(day,-1)));
+  const parts = row.diary_text.trim().split(/\n+|(?<=[。！？])/u).map(x=>x.trim()).filter(s=>s && !/^(?:---|\d\d:\d\d)$/.test(s));
+  const lines = parts.length > 2 ? [parts[0],parts.at(-1)] : parts;
+  openModal(dayText(day) + "の振り返り", `<div class="stack">
+    <div class="serviceLine">${esc(dayDetails({row,mood:row.self_mood,value:delta},"delta") || "数値の記録はありません。")}</div>
+    ${row.ai_summary ? `<h3>AIによるまとめ</h3><p>${esc(row.ai_summary)}</p>` : ""}
+    ${lines.length ? `<h3>保存した本文から</h3><div class="extract">${esc(lines.map(l=>trimText(l,145)).join(parts.length>2 ? "\n…\n" : "\n"))}</div>` : ""}
+    ${tasksOpen.length ? `<p class="muted">この日の未完了の用件　${tasksOpen.length}件</p>` : ""}
+    <div class="buttonRow">${datedButton(day,icon("book",17)+"この日を開く","primary")}</div></div>`);
+}
+actions({
+  tasks: async () => {
+    const day = state.day;
+    if (tasksUnavailable || server) await loadTasks();
+    if (state.day===day && state.tab==="home" && !modal.open) taskDialog();
+  },
+  "previous-note":previousDayNote,
+});
+window.addEventListener("storage",async event => {
+  if (!server && event.key?.startsWith(keyFor("task"))) {
+    await loadTasks();
+    refreshTaskLabel();
+  }
+});
+
 function renderSettings() {
   const profile = state.profile;
   const size = state.preferences.size || "medium";
@@ -2324,7 +2523,7 @@ function renderSettings() {
         <input type="file" hidden accept=".json,application/json" id="backupFile">`}
         <button class="quiet" data-cmd="csv">CSVで保存</button>
       </div>
-      <p class="hint">保存済みの記録だけを書き出します。本文を含むため、保存場所にご注意ください。JSONは単体版で読み込めます。</p>
+      <p class="hint">バックアップには保存済みの記録と用件、CSVには日記を含みます。どちらも下書きは含みません。JSONは単体版で読み込めます。</p>
       ${state.drafts.size ? `<button data-cmd="drafts" class="textButton">保存前の下書き　${state.drafts.size}件</button>` : ""}
     </div>
     <div class="settingSection">
@@ -2402,7 +2601,7 @@ function backup() {
   const entries = sortedEntries().map(row => ({...editorFields(row),entry_date:row.entry_date,
     mood_score:row.mood_score ?? null, mood_label:row.mood_label || null, ai_summary:row.ai_summary || null,
     keywords:row.keywords || [],created_at:row.created_at,updated_at:row.updated_at}));
-  download(JSON.stringify({format:"hibi-1",entries},null,2),"application/json",`hibi-${today()}.json`);
+  download(JSON.stringify({format:"hibi-1",entries,tasks:[...tasks.values()]},null,2),"application/json",`hibi-${today()}.json`);
 }
 function downloadCSV() {
   const encode = raw => {
@@ -2436,17 +2635,20 @@ async function importBackup(event) {
   const file = event.target.files[0];
   if (!file || server) return;
   event.target.value = "";
-  let entries;
+  let entries, newTasks;
   try {
     const data = JSON.parse(await file.text());
     if (data.format !== "hibi-1" || !Array.isArray(data.entries)) throw Error();
     entries = data.entries.map(validateBackup);
+    const items = data.tasks ?? [];
+    if (!Array.isArray(items) || !items.every(validTask)) throw Error();
+    newTasks = items.filter(t=>!tasks.has(t.id));
     if (new Set(entries.map(e=>e.entry_date)).size !== entries.length) throw Error();
   } catch { return toast("日々のノートのバックアップを読み込めませんでした。"); }
   const fresh = entries.filter(e=>!state.records.has(e.entry_date) && !state.drafts.has(e.entry_date));
-  openModal("バックアップを読み込む",`<p>${fresh.length}日分を追加します。既存の記録や下書きと重なる${entries.length-fresh.length}日分は変更しません。</p>
+  openModal("バックアップを読み込む",`<p>記録を${fresh.length}日分、用件を${newTasks.length}件追加します。既存の記録や下書きと重なる${entries.length-fresh.length}日分は変更しません。</p>
     <div class="buttonRow"><button class="secondary" data-cmd="close">閉じる</button>
-    <button class="primary" id="confirmImport" ${fresh.length?"":"disabled"}>追加する</button></div>`);
+    <button class="primary" id="confirmImport" ${fresh.length || newTasks.length?"":"disabled"}>追加する</button></div>`);
   $("#confirmImport").onclick = () => {
     let n = 0;
     try {
@@ -2456,7 +2658,15 @@ async function importBackup(event) {
         useRecord(day,next);
         n++;
       }
-      toast(n + "日分を読み込みました。");
+      let added = 0;
+      for (const {id,day,title,done,version} of newTasks) {
+        if (readKey(keyFor("task",id))) continue;
+        const task = {id,day,title,done,version};
+        writeKey(keyFor("task",id),task);
+        tasks.set(id,task);
+        added++;
+      }
+      toast(`日記${n}日分と用件${added}件を読み込みました。`);
     } catch { toast(n + "日分を追加後、保存できませんでした。空き容量を確認してください。",5000); }
     closeModal();
     render();
@@ -2548,11 +2758,21 @@ window.addEventListener("storage", event => {
 let currentDay = today();
 function checkDay() {
   if (currentDay === today()) return;
+  if (state.end === currentDay) {
+    state.end = today();
+    state.chosen.clear();
+    clearAnswer();
+    chartPage = 0;
+    groupFilter = "";
+    if (state.loaded && !state.loadError && !modal.open) refreshReport();
+  }
   currentDay = today();
   renderCalendar();
   if (state.tab === "home" && $("#diary")) {
     const tools = $(".dayHead");
     if (tools) tools.outerHTML = dayHeader();
+    if ($("#mobilePrompt")) $("#mobilePrompt").textContent = fullDay(state.day) + "の記録";
+    $("#diary").placeholder = "この日のことを書く…";
     updateStatus();
     toast("日付が変わりました。記入中のページはそのままです。「今日」で移動できます。",6000);
   }

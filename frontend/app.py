@@ -14,9 +14,9 @@ from config import API_BASE_URL
 
 ROOT = Path(__file__).resolve().parents[1]
 ALLOWED = {
-    "GET": r"/(?:entries|notebook/services|settings(?:/weather)?)",
-    "PUT": r"/(?:settings|notebook/pages/\d{4}-\d{2}-\d{2})",
-    "DELETE": r"/notebook/pages/\d{4}-\d{2}-\d{2}",
+    "GET": r"/(?:entries|notebook/(?:services|tasks)|settings(?:/weather)?)",
+    "PUT": r"/(?:settings|notebook/pages/\d{4}-\d{2}-\d{2}|notebook/tasks/[a-f0-9]{32})",
+    "DELETE": r"/notebook/(?:pages/\d{4}-\d{2}-\d{2}|tasks/[a-f0-9]{32})",
     "POST": r"/(?:notebook/mentor|entries/\d+/analysis)",
 }
 

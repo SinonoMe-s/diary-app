@@ -65,6 +65,8 @@ function renderHome() {
     <div class="editorTools">
       <span id="count"></span>
       <div class="toolGroup">
+        ${state.records.has(shift(day,-1)) ? `<button class="quiet" data-cmd="previous-note" title="前日の振り返り">${icon("book",16)}${day === today() ? "昨日" : "前日"}<span>のまとめ</span></button>` : ""}
+        <button class="quiet" data-cmd="tasks" id="taskButton">${taskLabel()}</button>
         <button class="quiet" data-cmd="timestamp" title="カーソル位置に現在時刻を挿入">${icon("clock",16)}時刻を挿入</button>
         <button class="quiet" data-cmd="focus" id="focusButton">${icon("expand",16)}集中</button>
       </div>

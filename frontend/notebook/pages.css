@@ -228,3 +228,33 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
   .example .dialogBody{padding-inline:12px}
   .example .chartMetric,.example .chartDate{font-size:10px}
 }
+.newTask{display:flex;align-items:center;gap:10px;margin:16px 0}
+.newTask input{font-size:16px;flex:1}
+.newTask button{flex:none}
+.taskItem{display:flex;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--edge)}
+.taskCheck{justify-content:flex-start;flex:1;text-align:left;gap:12px;min-height:43px;padding:5px 0;line-height:1.6;overflow-wrap:anywhere}
+.taskCheck>span:first-child{width:21px;height:21px;flex:none;border:1px solid #94ab9d;border-radius:5px;display:grid;place-items:center}
+.taskCheck[aria-pressed=true]>span:first-child{background:var(--green);color:white}
+.taskCheck[aria-pressed=true]>span:last-child{color:var(--muted);text-decoration:line-through}
+.taskCheck small{display:block;font-size:12px;color:#946239}
+#taskButton small{display:grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:10px;background:var(--wash);color:var(--green);font-size:11px;line-height:18px}
+.toolGroup button[data-cmd="previous-note"] span{margin-left:-6px}
+@container paper (max-width:530px) {
+  .toolGroup [data-cmd="previous-note"] span{display:none}
+  .toolGroup{gap:3px}
+  .editorTools .quiet{gap:4px;padding:2px 4px}
+}
+@container paper (max-width:365px) {
+  .toolGroup{gap:1px}
+  .editorTools .quiet{gap:3px;padding:2px 3px;font-size:12px;min-height:38px}
+  .editorTools .quiet .icon{width:15px}
+  .toolGroup:has([data-cmd="previous-note"]) [data-cmd="timestamp"] .icon{display:none}
+  #count{font-size:11px;padding:0 1px;white-space:nowrap}
+}
+@container paper (max-width:326px) {
+  .toolGroup:has([data-cmd="previous-note"]) [data-cmd="previous-note"] .icon{display:none}
+  .editorTools .quiet{font-size:11px}
+}
+@media(max-width:620px){
+  .toolGroup:has([data-cmd="previous-note"]) button{white-space:nowrap}
+}

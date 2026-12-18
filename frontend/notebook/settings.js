@@ -22,7 +22,7 @@ function renderSettings() {
         <input type="file" hidden accept=".json,application/json" id="backupFile">`}
         <button class="quiet" data-cmd="csv">CSVで保存</button>
       </div>
-      <p class="hint">保存済みの記録だけを書き出します。本文を含むため、保存場所にご注意ください。JSONは単体版で読み込めます。</p>
+      <p class="hint">バックアップには保存済みの記録と用件、CSVには日記を含みます。どちらも下書きは含みません。JSONは単体版で読み込めます。</p>
       ${state.drafts.size ? `<button data-cmd="drafts" class="textButton">保存前の下書き　${state.drafts.size}件</button>` : ""}
     </div>
     <div class="settingSection">
@@ -100,7 +100,7 @@ function backup() {
   const entries = sortedEntries().map(row => ({...editorFields(row),entry_date:row.entry_date,
     mood_score:row.mood_score ?? null, mood_label:row.mood_label || null, ai_summary:row.ai_summary || null,
     keywords:row.keywords || [],created_at:row.created_at,updated_at:row.updated_at}));
-  download(JSON.stringify({format:"hibi-1",entries},null,2),"application/json",`hibi-${today()}.json`);
+  download(JSON.stringify({format:"hibi-1",entries,tasks:[...tasks.values()]},null,2),"application/json",`hibi-${today()}.json`);
 }
 function downloadCSV() {
   const encode = raw => {
@@ -134,17 +134,20 @@ async function importBackup(event) {
   const file = event.target.files[0];
   if (!file || server) return;
   event.target.value = "";
-  let entries;
+  let entries, newTasks;
   try {
     const data = JSON.parse(await file.text());
     if (data.format !== "hibi-1" || !Array.isArray(data.entries)) throw Error();
     entries = data.entries.map(validateBackup);
+    const items = data.tasks ?? [];
+    if (!Array.isArray(items) || !items.every(validTask)) throw Error();
+    newTasks = items.filter(t=>!tasks.has(t.id));
     if (new Set(entries.map(e=>e.entry_date)).size !== entries.length) throw Error();
   } catch { return toast("日々のノートのバックアップを読み込めませんでした。"); }
   const fresh = entries.filter(e=>!state.records.has(e.entry_date) && !state.drafts.has(e.entry_date));
-  openModal("バックアップを読み込む",`<p>${fresh.length}日分を追加します。既存の記録や下書きと重なる${entries.length-fresh.length}日分は変更しません。</p>
+  openModal("バックアップを読み込む",`<p>記録を${fresh.length}日分、用件を${newTasks.length}件追加します。既存の記録や下書きと重なる${entries.length-fresh.length}日分は変更しません。</p>
     <div class="buttonRow"><button class="secondary" data-cmd="close">閉じる</button>
-    <button class="primary" id="confirmImport" ${fresh.length?"":"disabled"}>追加する</button></div>`);
+    <button class="primary" id="confirmImport" ${fresh.length || newTasks.length?"":"disabled"}>追加する</button></div>`);
   $("#confirmImport").onclick = () => {
     let n = 0;
     try {
@@ -154,7 +157,15 @@ async function importBackup(event) {
         useRecord(day,next);
         n++;
       }
-      toast(n + "日分を読み込みました。");
+      let added = 0;
+      for (const {id,day,title,done,version} of newTasks) {
+        if (readKey(keyFor("task",id))) continue;
+        const task = {id,day,title,done,version};
+        writeKey(keyFor("task",id),task);
+        tasks.set(id,task);
+        added++;
+      }
+      toast(`日記${n}日分と用件${added}件を読み込みました。`);
     } catch { toast(n + "日分を追加後、保存できませんでした。空き容量を確認してください。",5000); }
     closeModal();
     render();

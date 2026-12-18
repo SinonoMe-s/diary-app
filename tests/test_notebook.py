@@ -126,3 +126,84 @@ def test_weather_timestamp_is_observation_time() -> None:
         assert data["pressure_hpa"] == 1014 and data["pressure_site"]
         fake.json.return_value = {}
         assert client.get("/settings/weather").status_code == 502
+
+
+def test_versioned_task_lifecycle_does_not_create_diary() -> None:
+    path = "/notebook/tasks/" + "abc1"*8
+    task = {"title": "図書館へ", "day": DAY, "done": False, "version": 0}
+    assert client.put(path, json=task).json()["version"] == 1
+    assert client.put(path, json=task).status_code == 409
+    task.update(done=True, version=1)
+    assert client.put(path, json=task).json()["version"] == 2
+    assert client.get("/notebook/tasks").json()[0]["done"] is True
+    assert client.delete(path, params={"version":1}).status_code == 409
+    assert client.delete(path, params={"version":2}).status_code == 204
+    assert client.get("/notebook/tasks").json() == []
+    assert client.get("/entries").json() == []
+
+
+def test_erase_version_and_empty_analysis() -> None:
+    row = client.put(PAGE,json={"expected_updated_at": None, "sleep_minutes": 123}).json()
+    assert client.post(f"/entries/{row['id']}/analysis").status_code == 422
+    revised = client.put(PAGE,json={"expected_updated_at":row["updated_at"],"sleep_minutes":1440}).json()
+    assert revised["sleep_hours"]==24
+    assert client.delete(PAGE,params={"version":row["updated_at"]}).status_code==409
+    assert client.delete(PAGE,params={"version":revised["updated_at"]}).status_code==204
+    assert client.get("/entries").json()==[]
+
+
+@pytest.mark.parametrize(("day2","site","time","source","wanted"),[
+    ("2024-03-01","京都","09:59","manual",-8),
+    ("2024-03-02","京都","09:30","manual",None),
+    ("2024-03-01","神戸","09:30","manual",None),
+    ("2024-03-01","京都","10:00","manual",None),
+    ("2024-03-01","京都",None,"manual",None),
+    ("2024-03-01","京都","09:30","openweather",None),
+])
+def test_mentor_shares_only_comparable_delta(day2: str, site: str, time: str | None, source: str, wanted: int | None) -> None:
+    first = {"diary_text":"散歩した","pressure_hpa":1016,"location_name":"京都","pressure_time":"09:00",
+             "pressure_source":"manual","expected_updated_at": None}
+    second = {**first, "diary_text":"翌日","pressure_hpa":1008,"location_name":site,"pressure_time":time,
+              "pressure_source":source,"pressure_site":site}
+    a = client.put(PAGE,json=first).json()
+    b = client.put("/notebook/pages/"+day2,json=second).json()
+    get_settings().gemini_api_key = "test"
+    fake = Mock(status_code=200)
+    fake.json.return_value = {"candidates":[{"content":{"parts":[{"text":'{"points":[]}'}]}}]}
+    request = {"question":"気圧が下がった日は？","metric":"delta",
+               "sources":[{"id":r["id"],"updated_at":r["updated_at"]} for r in (a,b)]}
+    with patch("app.services.mentor.httpx.post",return_value=fake) as send:
+        assert client.post("/notebook/mentor",json=request).json()=={"points":[]}
+        args = json.loads(send.call_args.kwargs["json"]["contents"][0]["parts"][0]["text"])
+        assert args["日記"][0]["比較項目の値"] is None
+        assert args["日記"][1]["比較項目の値"] == wanted
+        request["sources"] = request["sources"][1:]
+        client.post("/notebook/mentor",json=request)
+        args = json.loads(send.call_args.kwargs["json"]["contents"][0]["parts"][0]["text"])
+        assert len(args["日記"])==1 and args["日記"][0]["比較項目の値"] is None
+
+
+def test_summary_keeps_self_mood_and_rejects_malformed_response() -> None:
+    row = client.put(PAGE,json={"expected_updated_at":None,"diary_text":"つらい。後で達成感もあった。","self_mood":6}).json()
+    get_settings().gemini_api_key = "test"
+    fake = Mock(status_code=200)
+    generated = {"mood_label":"普通","mood_score":0,"keywords":["達成感"],"summary":"つらさと達成感があった。"}
+    fake.json.return_value = {"candidates":[{"content":{"parts":[{"text":json.dumps(generated)}]}}]}
+    path=f"/entries/{row['id']}/analysis"
+    with patch("app.services.ai_analysis_service.httpx.post",return_value=fake):
+        result=client.post(path,params={"version":row["updated_at"]}).json()
+        assert result["self_mood"]==6 and result["mood_score"] is None and result["ai_summary"]==generated["summary"]
+        assert client.post(path,params={"version":row["updated_at"]}).status_code==409
+        fake.json.return_value = {"candidates":[{"content":{"parts":[{"text":"null"}]}}]}
+        assert client.post(path).status_code==503
+        assert client.get("/entries").json()[0]["ai_summary"]==generated["summary"]
+
+
+def test_html_entry_points_are_standalone_and_in_sync() -> None:
+    import runpy
+
+    root=Path(__file__).resolve().parents[1]
+    bundle=runpy.run_path(str(root/"frontend"/"notebook"/"build.py"))["build"]()
+    assert bundle==(root/"index.html").read_text(encoding="utf-8")
+    assert 'data-mode="local"' in bundle and "<script src=" not in bundle
+    assert client.get("/").text==bundle.replace('data-mode="local"','data-mode="server"',1)

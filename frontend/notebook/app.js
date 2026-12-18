@@ -74,11 +74,21 @@ window.addEventListener("storage", event => {
 let currentDay = today();
 function checkDay() {
   if (currentDay === today()) return;
+  if (state.end === currentDay) {
+    state.end = today();
+    state.chosen.clear();
+    clearAnswer();
+    chartPage = 0;
+    groupFilter = "";
+    if (state.loaded && !state.loadError && !modal.open) refreshReport();
+  }
   currentDay = today();
   renderCalendar();
   if (state.tab === "home" && $("#diary")) {
     const tools = $(".dayHead");
     if (tools) tools.outerHTML = dayHeader();
+    if ($("#mobilePrompt")) $("#mobilePrompt").textContent = fullDay(state.day) + "の記録";
+    $("#diary").placeholder = "この日のことを書く…";
     updateStatus();
     toast("日付が変わりました。記入中のページはそのままです。「今日」で移動できます。",6000);
   }

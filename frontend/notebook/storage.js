@@ -98,6 +98,7 @@ async function loadData() {
     }
   }
   state.loaded = true;
+  if (!state.loadError) await loadTasks();
   for (const [day, draft] of state.drafts) {
     if (state.records.has(day) && samePage(draft.page, state.records.get(day))) removeDraft(day);
   }
@@ -182,7 +183,11 @@ async function saveCurrent() {
   if (state.loadError) return toast("記録の読み込みに失敗したため保存を保留しました。");
   const draft = state.drafts.get(day);
   if (!draft) return toast(state.records.has(day) ? "変更はありません。" : "本文・気分・睡眠・天気のどれかを記録できます。");
-  if (!hasPage(draft.page)) return toast("日記を削除する場合は「•••」から下書きを破棄し、記録を削除してください。");
+  if (!hasPage(draft.page)) {
+    if (!state.records.has(day)) return toast("本文か、残しておきたい記録を入力してください。");
+    if (draft.base !== revision(state.records.get(day))) return showConflict(day);
+    return confirmErase(true);
+  }
   const page = {...draft.page};
   const base = draft.base;
   state.busy.add(day);

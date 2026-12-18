@@ -6,10 +6,10 @@ from fastapi import FastAPI, Response
 from fastapi.responses import HTMLResponse
 
 from app.database import SessionLocal, engine, initialize_database
-from app.routers import ai, entries, notebook, settings
+from app.routers import ai, entries, notebook, settings, tasks
 from app.services import user_settings_service
 
-# アプリ起動時にテーブルが無ければ作成する(フェーズ1ではAlembic等のマイグレーションは未導入)
+# 必要なテーブルと互換性のある任意列を追加する。
 initialize_database(engine)
 
 # user_settingsが空の場合、.envの値(無ければダミー値)で自宅地域を初期シードする
@@ -22,6 +22,7 @@ app.include_router(entries.router)
 app.include_router(settings.router)
 app.include_router(ai.router)
 app.include_router(notebook.router)
+app.include_router(tasks.router)
 
 
 @app.get("/", include_in_schema=False)

@@ -108,10 +108,10 @@ def fetch_current_weather(latitude: float, longitude: float) -> WeatherInfo | No
         return None
 
     try:
-        weather_description = str(data["weather"][0]["description"])
+        weather_description = data["weather"][0]["description"]
         pressure_hpa = float(data["main"]["pressure"])
         observed_at = datetime.fromtimestamp(data["dt"], ZoneInfo("Asia/Tokyo")) if data.get("dt") else None
-        if not 800 <= pressure_hpa <= 1100 or not weather_description:
+        if not isinstance(weather_description, str) or not 800 <= pressure_hpa <= 1100 or not weather_description.strip():
             return None
     except (KeyError, IndexError, TypeError, ValueError, OSError, OverflowError):
         logger.warning("天気APIのレスポンス形式が想定外でした")

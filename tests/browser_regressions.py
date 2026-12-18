@@ -141,6 +141,57 @@ def time_and_backups(browser: Browser) -> None:
         print("PASS date rollover + times + backups",flush=True)
 
 
+def task_flow(browser: Browser, mode: str) -> None:
+    """用件は日記と独立し、日付をまたいでも完了状態を維持する。"""
+    with test_app(mode) as url:
+        page=browser.new_page(locale="ja-JP",viewport={"width":320,"height":568})
+        page.set_default_timeout(7000)
+        errors=[]
+        page.on("pageerror",lambda error:errors.append(str(error)))
+        page.goto(url)
+        click(page,"prev-day")
+        page.fill("#diary","朝は曇っていた。\n買い物に行った。\n夕方は晴れた。")
+        page.select_option("#hours","7")
+        page.select_option("#minutes","21")
+        save(page)
+        click(page,"tasks")
+        page.fill("#taskForm input","読みかけの本を返す")
+        page.click("#taskForm .primary")
+        expect(page.locator(".taskCheck")).to_contain_text("本を返す")
+        click(page,"close")
+        click(page,"next-day")
+        expect(page.locator("#taskButton")).to_contain_text("1")
+        check_layout(page,[],"task counter and previous day")
+        page.screenshot(path=PW/f"{mode}-task-day.png")
+        click(page,"previous-note")
+        expect(page.locator("#modal")).to_contain_text("朝は曇っていた。")
+        expect(page.locator("#modal")).to_contain_text("夕方は晴れた。")
+        click(page,"close")
+        click(page,"tasks")
+        expect(page.locator(".taskCheck")).to_contain_text("持ち越し")
+        page.click('[data-action="edit"]')
+        page.fill("#taskForm input","本を返しに行く")
+        page.click("#taskForm .primary")
+        expect(page.locator(".taskCheck")).to_contain_text("本を返しに行く")
+        page.click(".taskCheck")
+        expect(page.locator(".taskCheck")).to_have_count(0)
+        click(page,"close")
+        page.reload()
+        expect(page.locator("#diary")).to_have_value("")
+        click(page,"prev-day")
+        click(page,"tasks")
+        expect(page.locator(".taskCheck")).to_have_attribute("aria-pressed","true")
+        page.click('[data-action="edit"]')
+        page.click('[data-action="delete"]')
+        page.click('[data-action="confirm"]')
+        expect(page.locator(".taskCheck")).to_have_count(0)
+        click(page,"close")
+        expect(page.locator("#diary")).to_have_value("朝は曇っていた。\n買い物に行った。\n夕方は晴れた。")
+        assert not errors, errors
+        print("PASS task flow",mode,flush=True)
+        page.close()
+
+
 def mocked_services(browser: Browser) -> None:
     with test_app("server") as url:
         page=browser.new_page(locale="ja-JP",viewport={"width":390,"height":844})
@@ -207,6 +258,8 @@ if __name__ == "__main__":
     with sync_playwright() as p:
         browser=p.chromium.launch(executable_path=shutil.which("chromium"))
         try:
+            task_flow(browser,"static")
+            task_flow(browser,"server")
             sample_layout(browser)
             multitab(browser)
             time_and_backups(browser)

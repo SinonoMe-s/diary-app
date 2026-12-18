@@ -1,5 +1,7 @@
 """天気情報のレスポンス用 Pydantic スキーマ。"""
 
+from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -8,6 +10,9 @@ class WeatherResponse(BaseModel):
 
     weather: str
     pressure_hpa: float
+    observed_at: datetime | None = None
+    location_name: str | None = None
+    pressure_site: str | None = None
 
 
 class ForecastSlotResponse(BaseModel):

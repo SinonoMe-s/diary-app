@@ -43,6 +43,8 @@ def get_entry(entry_id: int, db: Session = Depends(get_db)) -> DiaryEntryRespons
 def update_entry(entry_id: int, payload: DiaryEntryUpdate, db: Session = Depends(get_db)) -> DiaryEntryResponse:
     """日記エントリーを部分更新する(睡眠時間の後追い入力など)。リクエストで指定したフィールドのみ更新される。"""
     update_data = payload.model_dump(exclude_unset=True)
+    if "diary_text" in update_data and update_data["diary_text"] is None:
+        raise HTTPException(status_code=422, detail="本文には文字列を指定してください。")
     entry = diary_service.update_entry(db, entry_id, update_data)
     if entry is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="指定された日記が見つかりません")
@@ -63,6 +65,8 @@ def analyze_entry(entry_id: int, db: Session = Depends(get_db)) -> DiaryEntryRes
     entry = diary_service.get_entry_by_id(db, entry_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="指定された日記が見つかりません")
+    if not entry.diary_text.strip():
+        raise HTTPException(status_code=422, detail="本文のある日を選んでください。")
     analyzed = diary_service.analyze_entry(db, entry)
     if analyzed is None:
         raise HTTPException(status_code=503, detail="分析を作成できませんでした。少し待って再度お試しください。")

@@ -42,7 +42,8 @@ def analyze_entry(db: Session, entry: DiaryEntry) -> DiaryEntry | None:
     updated = db.execute(
         update(DiaryEntry)
         .where(DiaryEntry.id == entry.id, DiaryEntry.diary_text == original_text)
-        .values(ai_summary=analysis.summary, keywords=json.dumps(analysis.keywords, ensure_ascii=False))
+        .values(ai_summary=analysis.summary, keywords=json.dumps(analysis.keywords, ensure_ascii=False),
+                updated_at=datetime.now())
     )
     db.commit()
     if not updated.rowcount:
@@ -80,7 +81,7 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
     存在しなければ新規レコードを作成する。
     天気・気圧、およびmood_score等のAI分析結果は、payloadで手動指定が無ければ自動取得する。
     """
-    target_date = payload.entry_date or date.today()
+    target_date = payload.entry_date or datetime.now(ZoneInfo("Asia/Tokyo")).date()
     now = datetime.now()
     if payload.defer_analysis:
         mood_score, mood_label, keywords, ai_summary = (
@@ -97,14 +98,13 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
 
     weather, pressure_hpa = payload.weather, payload.pressure_hpa
     has_explicit_weather = weather is not None or pressure_hpa is not None
-    if not has_explicit_weather and (
-        not payload.defer_analysis
-        or (existing is None and target_date == datetime.now(ZoneInfo("Asia/Tokyo")).date())
-    ):
+    if (not has_explicit_weather and existing is None
+            and target_date == datetime.now(ZoneInfo("Asia/Tokyo")).date()):
         weather, pressure_hpa = _resolve_weather(db, payload)
 
     if existing is not None:
-        existing.diary_text = f"{existing.diary_text}\n\n---\n\n{payload.diary_text}"
+        existing.diary_text = (f"{existing.diary_text}\n\n---\n\n{payload.diary_text}"
+                               if existing.diary_text else payload.diary_text)
         if payload.defer_analysis:
             existing.ai_summary = None
             existing.keywords = None
@@ -120,6 +120,7 @@ def create_or_append_entry(db: Session, payload: DiaryEntryCreate) -> DiaryEntry
             existing.weather = weather
         if pressure_hpa is not None:
             existing.pressure_hpa = pressure_hpa
+            existing.pressure_site = existing.pressure_time = existing.pressure_source = None
         if payload.sleep_hours is not None:
             existing.sleep_hours = payload.sleep_hours
         if payload.location_name is not None:
@@ -167,7 +168,8 @@ def get_entries(
 
 def get_entry_by_id(db: Session, entry_id: int) -> DiaryEntry | None:
     """IDを指定して日記エントリーを1件取得する。"""
-    return db.get(DiaryEntry, entry_id)
+    entry = db.get(DiaryEntry, entry_id)
+    return entry if entry and entry.user_id == DEFAULT_USER_ID else None
 
 
 def update_entry(db: Session, entry_id: int, update_data: dict[str, object]) -> DiaryEntry | None:
@@ -177,10 +179,14 @@ def update_entry(db: Session, entry_id: int, update_data: dict[str, object]) -> 
     (例: sleep_hoursだけを後から入力する、といった使い方を想定)。
     該当レコードが無い場合はNoneを返す。
     """
-    entry = db.get(DiaryEntry, entry_id)
+    entry = get_entry_by_id(db, entry_id)
     if entry is None:
         return None
 
+    if "diary_text" in update_data and update_data["diary_text"] != entry.diary_text:
+        entry.ai_summary = entry.keywords = None
+    if "pressure_hpa" in update_data or "location_name" in update_data:
+        entry.pressure_site = entry.pressure_time = entry.pressure_source = None
     for field, value in update_data.items():
         if field == "keywords":
             entry.keywords = json.dumps(value, ensure_ascii=False) if value is not None else None
@@ -195,7 +201,7 @@ def update_entry(db: Session, entry_id: int, update_data: dict[str, object]) -> 
 
 def delete_entry(db: Session, entry_id: int) -> bool:
     """日記エントリーを削除する。削除できた場合はTrue、該当レコードが無い場合はFalseを返す。"""
-    entry = db.get(DiaryEntry, entry_id)
+    entry = get_entry_by_id(db, entry_id)
     if entry is None:
         return False
     db.delete(entry)

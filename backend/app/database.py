@@ -2,7 +2,9 @@
 
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.engine import Engine
+from sqlalchemy.schema import CreateColumn
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import get_settings
@@ -18,6 +20,18 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 class Base(DeclarativeBase):
     """全モデルの基底クラス。"""
+
+
+def initialize_database(target: Engine) -> None:
+    """既存の日記と旧尺度を保持し、新しい任意列だけを追加する。"""
+    Base.metadata.create_all(bind=target)
+    table = Base.metadata.tables["diary_entries"]
+    with target.begin() as conn:
+        existing = {col["name"] for col in inspect(conn).get_columns(table.name)}
+        for name in ("self_mood", "pressure_time", "pressure_source", "pressure_site"):
+            if name not in existing:
+                column = CreateColumn(table.c[name]).compile(dialect=conn.dialect)
+                conn.execute(text(f"ALTER TABLE diary_entries ADD COLUMN {column}"))
 
 
 def get_db() -> Generator[Session, None, None]:

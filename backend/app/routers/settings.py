@@ -24,6 +24,8 @@ def update_settings_endpoint(
 ) -> UserSettingsResponse:
     """ユーザー設定を更新する。location_nameのみ指定した場合は緯度経度を自動でジオコーディングする。"""
     update_data = payload.model_dump(exclude_unset=True)
+    if not update_data or None in update_data.values():
+        raise HTTPException(status_code=422, detail="地域の値を入力してください。")
     try:
         settings_row = user_settings_service.update_settings(db, update_data)
     except ValueError as exc:
@@ -43,7 +45,13 @@ def get_current_weather_for_default_location(db: Session = Depends(get_db)) -> W
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY, detail="天気情報を取得できませんでした"
         )
-    return WeatherResponse(weather=weather_info.weather, pressure_hpa=weather_info.pressure_hpa)
+    return WeatherResponse(
+        weather=weather_info.weather,
+        pressure_hpa=weather_info.pressure_hpa,
+        observed_at=weather_info.observed_at,
+        location_name=settings_row.location_name,
+        pressure_site=f"{settings_row.latitude:.5f},{settings_row.longitude:.5f}",
+    )
 
 
 @router.get("/forecast", response_model=ForecastResponse)

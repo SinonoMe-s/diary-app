@@ -10,6 +10,8 @@ OpenWeatherMapのGeocoding API(地名→緯度経度)とCurrent Weather API(緯�
 
 import logging
 from dataclasses import dataclass
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -30,6 +32,7 @@ class WeatherInfo:
 
     weather: str
     pressure_hpa: float
+    observed_at: datetime | None = None
 
 
 @dataclass
@@ -61,7 +64,7 @@ def geocode_location(location_name: str) -> tuple[float, float] | None:
         # URLにAPIキーがクエリパラメータで含まれるため、exc_info(トレースバック)は出力しない
         logger.warning("ジオコーディングAPIがエラーを返しました(status=%s)", exc.response.status_code)
         return None
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValueError):
         logger.warning("ジオコーディングAPIへの接続に失敗しました")
         return None
 
@@ -69,7 +72,10 @@ def geocode_location(location_name: str) -> tuple[float, float] | None:
         logger.warning("地名 '%s' に一致する位置情報が見つかりませんでした", location_name)
         return None
 
-    return float(results[0]["lat"]), float(results[0]["lon"])
+    try:
+        return float(results[0]["lat"]), float(results[0]["lon"])
+    except (KeyError, IndexError, ValueError, TypeError):
+        return None
 
 
 def fetch_current_weather(latitude: float, longitude: float) -> WeatherInfo | None:
@@ -97,18 +103,21 @@ def fetch_current_weather(latitude: float, longitude: float) -> WeatherInfo | No
         # URLにAPIキーがクエリパラメータで含まれるため、exc_info(トレースバック)は出力しない
         logger.warning("天気取得APIがエラーを返しました(status=%s)", exc.response.status_code)
         return None
-    except httpx.HTTPError:
+    except (httpx.HTTPError, ValueError):
         logger.warning("天気取得APIへの接続に失敗しました")
         return None
 
     try:
         weather_description = str(data["weather"][0]["description"])
         pressure_hpa = float(data["main"]["pressure"])
-    except (KeyError, IndexError, TypeError):
+        observed_at = datetime.fromtimestamp(data["dt"], ZoneInfo("Asia/Tokyo")) if data.get("dt") else None
+        if not 800 <= pressure_hpa <= 1100 or not weather_description:
+            return None
+    except (KeyError, IndexError, TypeError, ValueError, OSError, OverflowError):
         logger.warning("天気APIのレスポンス形式が想定外でした")
         return None
 
-    return WeatherInfo(weather=weather_description, pressure_hpa=pressure_hpa)
+    return WeatherInfo(weather=weather_description, pressure_hpa=pressure_hpa, observed_at=observed_at)
 
 
 def fetch_forecast(latitude: float, longitude: float) -> list[ForecastSlot] | None:

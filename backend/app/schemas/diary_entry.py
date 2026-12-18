@@ -52,6 +52,10 @@ class DiaryEntryResponse(BaseModel):
     id: int
     entry_date: date
     diary_text: str
+    self_mood: int | None = None
+    pressure_time: str | None = None
+    pressure_source: str | None = None
+    pressure_site: str | None = None
     mood_score: int | None
     mood_label: str | None
     keywords: list[str]
@@ -69,8 +73,9 @@ class DiaryEntryResponse(BaseModel):
     @classmethod
     def parse_keywords(cls, value: object) -> list[str]:
         """DBにはJSON文字列で保存されているため、レスポンス生成時にリストへ変換する。"""
-        if value is None:
-            return []
         if isinstance(value, str):
-            return json.loads(value)
-        return value
+            try:
+                value = json.loads(value)
+            except ValueError:
+                return []
+        return [item for item in value if isinstance(item, str)] if isinstance(value, list) else []

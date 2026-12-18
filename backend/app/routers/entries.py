@@ -1,6 +1,6 @@
 """/entries エンドポイントを定義するルーター。"""
 
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
@@ -60,11 +60,13 @@ def delete_entry(entry_id: int, db: Session = Depends(get_db)) -> None:
 
 
 @router.post("/{entry_id}/analysis", response_model=DiaryEntryResponse)
-def analyze_entry(entry_id: int, db: Session = Depends(get_db)) -> DiaryEntryResponse:
+def analyze_entry(entry_id: int, version: datetime | None = None, db: Session = Depends(get_db)) -> DiaryEntryResponse:
     """日記本文をまとめて分析する。"""
     entry = diary_service.get_entry_by_id(db, entry_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="指定された日記が見つかりません")
+    if version is not None and version != entry.updated_at:
+        raise HTTPException(status_code=409, detail="記録が更新されました。読み直してください。")
     if not entry.diary_text.strip():
         raise HTTPException(status_code=422, detail="本文のある日を選んでください。")
     analyzed = diary_service.analyze_entry(db, entry)

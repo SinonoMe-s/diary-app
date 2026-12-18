@@ -4,10 +4,13 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
+from app.constants import DEFAULT_USER_ID
 from app.database import get_db
+from app.models.diary_entry import DiaryEntry
 from app.schemas.diary_entry import DiaryEntryResponse
 from app.schemas.notebook import MentorInput, MentorResponse, PageInput
 from app.services import mentor, notebook
@@ -33,6 +36,19 @@ def save_page(day: date, payload: PageInput, db: Session = Depends(get_db)) -> D
         return DiaryEntryResponse.model_validate(notebook.save_page(db, day, payload))
     except notebook.ChangedPage as exc:
         raise HTTPException(409, CONFLICT) from exc
+
+
+@router.delete("/pages/{day}", status_code=204)
+def erase_page(day: date, version: datetime, db: Session = Depends(get_db)) -> None:
+    """確認時から変更のないページだけを削除する。"""
+    result = db.execute(delete(DiaryEntry).where(
+        DiaryEntry.user_id == DEFAULT_USER_ID, DiaryEntry.entry_date == day,
+        DiaryEntry.updated_at == version,
+    ))
+    if not result.rowcount:
+        db.rollback()
+        raise HTTPException(409, CONFLICT)
+    db.commit()
 
 
 @router.post("/mentor", response_model=MentorResponse)

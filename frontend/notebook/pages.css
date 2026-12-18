@@ -1,0 +1,214 @@
+/* ダイアログと共通の補助操作 */
+#toast{position:fixed;z-index:15;bottom:max(4vh,env(safe-area-inset-bottom));left:50%;transform:translate(-50%,8px);width:max-content;max-width:calc(100% - 42px);background:#254840;color:white;border-radius:10px;padding:11px 19px;box-shadow:0 7px 18px #14292120;font-size:14px;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+dialog{width:min(500px,calc(100vw - 34px));max-width:none;max-height:calc(100dvh - 48px);border:none;padding:0;border-radius:15px;color:var(--ink);background:var(--paper);box-shadow:0 20px 68px #233a3540;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
+.dialogHead,.dialogBody{padding:20px 26px}
+.dialogHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none;border-bottom:1px solid var(--edge);padding-block:15px}
+.dialogHead h2{font-size:20px;font-weight:600;letter-spacing:.025em}
+.dialogHead .iconButton{margin-right:-7px}
+.dialogBody{min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.dialogBody p+p,.dialogBody p+h3,.dialogBody p+.buttonRow{margin-top:15px}
+.dialogError{color:var(--danger);font-size:14px}
+.dialogError:empty{display:none}
+.dialogBody h3{margin-bottom:5px}
+.dialogBody button{white-space:normal}
+.smallDialog{width:min(405px,calc(100vw - 30px))}
+.calendarModal{width:min(430px,calc(100vw - 26px))}
+.calendarModal .calendarHead{margin-top:0}
+.calendarModal .dateCell{height:clamp(40px,6vh,52px)}
+.calendarModal .dateCell span{width:37px}
+.calendarModal .legend{margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;min-width:0}
+.stack :is(input,select,textarea){font:400 16px/1.5 var(--sans)}
+.stack .buttonRow{margin-top:3px}
+.fieldGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.buttonRow{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.serviceLine{padding:12px 14px;background:#f1f2e8;border-radius:8px}
+.serviceLine button+p,.serviceLine p+button{margin-top:10px}
+.rowLink{display:flex;justify-content:flex-start;width:100%;min-height:46px;gap:12px;color:var(--green);border-top:1px solid var(--edge);font-size:14px;line-height:1.6;text-align:left}
+.rowLink svg:nth-of-type(2){margin-left:auto}
+.listRow{padding:13px 0;display:flex;width:100%;justify-content:flex-start;gap:13px;color:var(--ink);text-align:left;border-top:1px solid var(--edge);min-height:46px}
+.rowDate{font-family:var(--serif);white-space:nowrap;font-weight:600;min-width:102px}
+.rowDate small,.rowText small{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400}
+.rowText small{display:block;margin-top:3px}
+.rowText{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listRow>.icon{color:var(--muted);flex:none}
+.draftTag{color:var(--gold);white-space:nowrap;font-weight:600}
+.searchField{display:flex;align-items:center;gap:10px}
+.searchField input{font-size:16px;flex:1}
+.searchLabels{display:flex;align-items:center;justify-content:space-between;margin:15px 0 6px;font-size:13px;color:var(--muted)}
+.searchModal{width:min(570px,calc(100vw - 30px))}
+.blank{font-size:14px;line-height:1.95;color:var(--tone);padding:24px 2px}
+.extract{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--serif);background:var(--soft);padding:10px 15px;border-radius:7px;max-height:200px;overflow:auto}
+.empty{padding:30px 10px;align-self:center}
+.empty p{margin:17px auto;line-height:2}
+
+/* 比較・メンターの見出しと期間指定 */
+.viewTitle,.subhead,.range,.chartLegend,.trend figcaption,.chartMove,.settingLine,.selectionFoot,.selectAll{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.subhead{margin:19px 0 11px}
+.subhead h2,.settingSection h2,.comparisons h3{font:600 clamp(18px,1.45vw,23px)/1.55 var(--serif);letter-spacing:.025em;color:var(--deep)}
+.subhead small,.chartMove,.settingLine span,.selectionFoot{font:400 13px/1.6 var(--sans);color:var(--tone)}
+.segment{display:flex;gap:4px;align-items:center;background:var(--soft);padding:4px;border-radius:9px}
+.segment button{flex:1 1 auto;min-height:35px;padding:5px 13px;font-size:13px;border-radius:6px;white-space:nowrap;color:var(--tone)}
+.segment button[aria-pressed=true]{background:var(--green);color:white;font-weight:600;box-shadow:0 1px 3px #11302721}
+.range{justify-content:flex-start;margin:6px 0 13px -2px;gap:4px;color:var(--tone)}
+.range .iconButton{width:33px;height:36px}
+.periodText{font-size:13px;font-variant-numeric:tabular-nums;min-height:39px;white-space:nowrap;gap:10px}
+.range .today{margin-left:4px}
+.draftNotice{font-size:13px;color:var(--tone);margin-bottom:14px}
+.draftNotice button{font-size:13px;min-height:28px;padding-block:2px}
+.totals{border-block:1px solid var(--edge);display:grid;grid-template-columns:.9fr 1fr 1.2fr;gap:0;margin:0 0 29px;padding:17px 0}
+.totals>div{border-right:1px solid var(--edge);text-align:center}
+.totals>div:last-child{border:0}
+.totals dt{font-size:13px;color:var(--muted)}
+.totals dd{font:normal clamp(25px,2.3vw,33px)/1.36 var(--numeral);margin:2px 0 0;color:var(--deep)}
+.totals dd small{font:500 13px/1.1 var(--sans)}
+.metrics{margin:10px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.metrics .icon{height:17px;width:17px}
+.emptyReview{border-top:1px solid var(--edge);margin:15px auto 0;text-align:center;padding:clamp(34px,8vh,95px) 12px;line-height:2;color:var(--tone)}
+.emptyReview h2{margin:24px auto 14px;font-size:clamp(18px,1.6vw,23px);color:var(--green)}
+.emptyReview p{max-width:390px;margin:0 auto 21px;font-size:14px}
+.emptyReview .buttonRow{justify-content:center}
+.trend{margin:14px 0 20px}
+.trend figcaption{font-size:13px;color:var(--muted);margin-bottom:12px;min-height:30px}
+.chartLegend{justify-content:flex-start;gap:17px}
+.chartLegend>*{font-weight:500;display:inline-flex;align-items:center;gap:6px;color:#905623}
+.chartLegend strong{color:var(--green)}
+.chartLegend>*::before{content:"";display:block;width:8px;height:8px;background:currentColor;border-radius:50%}
+.chartMove{gap:2px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chartMove .iconButton{height:32px;width:32px}
+.plot{position:relative;isolation:isolate;margin:0 0 8px 25px;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+.gridLine{position:absolute;z-index:-1;left:0;width:100%;border-top:1px dashed #d3dacd;pointer-events:none}
+.gridLine small{position:absolute;right:100%;margin-right:8px;transform:translateY(-54%);font-size:12px;color:var(--tone)}
+.links{position:absolute;inset:0;width:100%;height:134px;z-index:-1;color:#57897d;pointer-events:none}
+.chartDay{flex-direction:column;justify-content:flex-start;gap:4px;border-radius:7px;min-height:185px;padding-bottom:4px;font-variant-numeric:tabular-nums}
+.pointArea{position:relative;width:100%;height:137px;display:block}
+.mark{position:absolute;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--paper);color:#fff;font-size:12px;font-weight:600}
+.chartMetric,.chartDate{font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chartMetric{font-weight:600;color:#905623}
+.chartDate{color:var(--tone);font-size:12px}
+.inlineTip{padding:8px 12px;border-left:2px solid #dba968;margin:13px 0 8px;font-size:13px;color:#665b40;background:#f7f2e2;line-height:1.75}
+.comparisons{border-block:1px solid var(--edge);padding:16px 0}
+.comparisons .subhead{margin:0 0 10px}
+.comparisons h3{font-size:16px}
+.comparisons .hint{margin-top:7px}
+.compareRow{display:grid;grid-template-columns:minmax(110px,28%) minmax(0,1fr) 36px 38px 16px;align-items:center;gap:10px;min-height:39px;width:100%;line-height:1.6;font-size:14px;text-align:left;padding:3px 4px}
+.compareRow>span{overflow-wrap:anywhere}
+.compareRow b{text-align:right;color:var(--deep)}
+.compareRow[aria-pressed="true"]{background:var(--wash)}
+.compareRow small{text-align:right;color:var(--tone);font-size:12px}
+.bar{height:9px;border-radius:6px;background:#ebeee6;display:block;overflow:hidden}
+.bar i{height:100%;border-radius:inherit;background:#5b8d7b;display:block}
+.talkLink{text-align:right;margin:18px 0}
+.reviewList,.answer{scroll-margin-top:16px}
+.reviewList .listRow,.sourceList .listRow{align-items:flex-start}
+.reviewList .rowText,.sourceList .rowText{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.reviewList .rowText small,.sourceList .rowText small{line-height:1.65}
+.reviewList .listRow>.icon,.sourceList .listRow>.icon{margin-top:5px}
+.mentorIntro{padding:12px 15px;background:var(--soft);border-radius:8px;font-size:13px;color:var(--tone);line-height:1.85}
+.scopeTools{padding-bottom:19px;margin-bottom:20px;border-bottom:1px solid var(--edge)}
+.scopeTools .subhead{margin-top:20px}
+.scopeTools .secondary{font-size:13px;padding:7px 15px;min-height:39px}
+.chosenDays{display:flex;flex-wrap:wrap;gap:7px}
+.dayChip{font-size:13px;color:var(--deep);background:var(--wash);border-radius:15px;padding:5px 12px;min-height:32px}
+.questionBlock{margin:20px 0}
+.questionBlock label{font-weight:600;font-size:15px}
+.questionBlock textarea{min-height:90px;margin:9px 0 7px;font-size:16px;display:block;resize:vertical;line-height:1.8;padding:12px 14px}
+.questionBlock .buttonRow{justify-content:space-between}
+.questionBlock .textButton{font-size:13px;text-align:left;padding:4px}
+.questionBlock .dialogError{margin-top:10px}
+.answer{padding:6px 0 12px;border-block:1px solid var(--edge);margin:22px 0}
+.answer .subhead{margin-top:11px}
+.asked{font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px}
+.citation{padding:14px 0 6px}
+.citation+.citation{border-top:1px solid var(--edge)}
+.citation .note{margin-bottom:9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.citation blockquote{margin:0;border-left:2px solid #aebda5;padding:3px 14px;font:16px/1.9 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.citation button{padding:5px 0}
+.choiceModal{width:min(540px,calc(100vw - 25px))}
+.selectAll{justify-content:flex-start;margin:8px 0 4px}
+.selectAll .textButton{padding-left:0}
+.sourceChoice{border-top:1px solid var(--edge);padding:10px 0;font-size:14px}
+.sourceChoice label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding-block:4px}
+.sourceChoice label input{width:19px;height:19px;flex:none;margin:3px 0 0}
+.sourceChoice label span{overflow-wrap:anywhere}
+.sourceChoice label small{display:block;color:var(--tone);font-size:13px}
+.sourceChoice summary,.settingsContent summary{cursor:pointer;font-size:13px;color:var(--green);padding-block:6px}
+.sourceChoice details,.sourceChoice>small{margin-left:29px}
+.selectionFoot{position:sticky;z-index:1;bottom:-21px;background:var(--paper);border-top:1px solid var(--edge);padding:12px 0}
+.settingSection{margin:24px 0 0;border-top:1px solid var(--edge);padding-top:22px}
+.settingSection .subhead{margin-top:0}
+.settingSection .segment{width:min(100%,380px)}
+.settingLine{font-size:14px;margin:15px 0 5px;overflow-wrap:anywhere}
+.settingLine span{overflow-wrap:anywhere}
+.settingLine button{white-space:nowrap}
+.settingsContent details{padding:6px 0}
+.settingsContent summary{font-size:14px}
+.settingsContent details p{font-size:14px;color:var(--tone);padding:8px 0}
+.leftButtons{justify-content:flex-start;margin:15px 0}
+.fontSample{font:17px/2 var(--serif);padding:0;margin:12px auto 0;border-bottom:1px solid var(--rule)}
+[data-size="large"] .fontSample{font-size:20px}
+[data-size="small"] .fontSample{font-size:16px}
+@media(hover:hover){
+  .segment button[aria-pressed=false]:hover{background:#dbe4d7}
+  .compareRow:hover,.dayChip:hover{background:var(--wash)}
+  .chartDay:hover{background:#84ac9424}
+  .chartDay:hover .mark{box-shadow:0 0 0 4px #b1cbbd}
+  .periodText:hover{text-decoration:underline;text-underline-offset:4px}
+}
+@media(max-width:620px){
+  main:not(.view-home){padding:18px 2px 28px}
+  .viewTitle{gap:4px}
+  .viewTitle h1,.settingsContent h1{font-size:22px;letter-spacing:.015em;white-space:nowrap}
+  .segment{gap:2px;padding:3px}
+  .segment button{font-size:12px;min-height:34px;gap:4px;padding:4px 8px}
+  .segment.metrics button{padding:3px 0}
+  .range{gap:2px;margin:5px 0 12px}
+  .periodText{font-size:12px;letter-spacing:0;gap:5px}
+  .range .iconButton{width:27px}
+  .range .today{margin:0;padding:4px 8px;font-size:12px}
+  .totals{padding:11px 0;margin:0 0 18px}
+  .totals dt,.totals dd small{font-size:11px}
+  .totals dd{font-size:23px}
+  .subhead{gap:5px;flex-wrap:wrap;margin:16px 0 8px}
+  .subhead h2,.settingSection h2{font-size:17px}
+  .subhead small{font-size:12px}
+  .subhead h3{font-size:15px}
+  .trend figcaption{gap:4px;font-size:12px;margin-bottom:8px;flex-wrap:wrap}
+  .trend{margin:6px 0 15px}
+  .chartMove{font-size:11px;gap:0}
+  .chartMove .iconButton{width:26px}
+  .chartLegend{gap:10px}
+  .plot{margin-left:20px}
+  .chartMetric,.chartDate{font-size:11px}
+  .compareRow{grid-template-columns:minmax(80px,33%) minmax(0,1fr) 22px 32px 14px;font-size:12px;gap:5px;padding-inline:1px}
+  .compareRow small{font-size:11px}
+  .talkLink .secondary{width:100%;font-size:13px;padding-inline:4px;gap:6px}
+  .emptyReview{padding-top:38px}
+  .emptyReview h2{font-size:17px}
+  .mentorIntro{font-size:13px;padding:9px 12px}
+  .scopeTools .secondary{font-size:12px;padding:5px 8px}
+  .questionBlock .textButton{padding:2px;font-size:12px}
+  .scopeTools .subhead h2 small{font-size:11px}
+  .mentor .buttonRow{gap:6px}
+  .settingSection{margin-top:18px;padding-top:16px}
+  .leftButtons{gap:6px}
+  .settingsContent .secondary{font-size:13px}
+}
+@media(max-width:360px){
+  .viewTitle h1{font-size:19px}
+  .segment.periods button{padding:4px 6px}
+  .range{flex-wrap:wrap}
+  .periodText{font-size:11px;gap:4px}
+  .range .iconButton{width:23px}
+  .range .today{padding:4px 6px}
+  .subhead h2{font-size:16px}
+  .totals dd{font-size:21px}
+  .totals dd small{font-size:10px}
+  .scopeTools .subhead{gap:4px}
+  .scopeTools .secondary{min-height:36px}
+  .scopeTools .secondary svg{display:none}
+}

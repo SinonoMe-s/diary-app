@@ -1,0 +1,213 @@
+/* 6週の月や低い画面でも日付と一言が重ならないようにする。 */
+@media(min-width:861px){
+  .index .calendar:has(>:nth-child(43)) .dateCell{height:clamp(30px,4.27vh,50px)}
+  .index .calendar:has(>:nth-child(43)) .dateCell span{width:clamp(28px,3.92vh,44px)}
+  .index .dateCell span{max-width:96%}
+}
+@media(min-width:861px) and (max-height:840px){
+  .index .calendarHead{margin:1.9vh 0 1vh}
+  .greeting{margin-top:1.4vh;padding-top:1.1vh}
+  .greeting p{margin-top:1px;font-size:15px;line-height:1.8}
+  .index .week{padding:3px 0 5px}
+  .scene{height:24%}
+}
+@media(min-width:861px) and (max-width:1100px){
+  :root{--side:clamp(22px,2.85vw,32px);--left:39%}
+  .dayPicker{gap:0}
+  .dayHead{gap:5px;flex-wrap:nowrap}
+  .dayTools{gap:4px;flex-shrink:1}
+  #weatherButton{max-width:100%;flex:0 1 auto;font-size:13px;gap:5px;margin:0;padding:4px}
+  .dayPicker .iconButton{width:30px}
+  .dateTitle{font-size:17px;gap:2px;white-space:nowrap}
+  .dateNumber{font-size:31px}
+  .dateTitle .weekday{font-size:13px}
+  .dateTitle svg{margin:2px 0 0 5px}
+  .dayTools button.today{display:none}
+  .monthName{font-size:15px;gap:3px}
+  .monthName span{font-size:14px;margin:0}
+  .monthMoves{gap:0}
+  .monthMoves .iconButton{width:34px}
+  .monthMoves .today{padding:4px 8px}
+  .greeting p{font-size:14px;line-height:1.75}
+  .scene{height:21%}
+  .wakeDay{font-size:11px}
+  .sleepControls,.timePair{gap:7px}
+  .right{padding-right:calc(var(--side) - 6px)}
+  .measure{gap:13px}
+  .measureLabel{font-size:14px;gap:6px}
+}
+@media(min-width:861px) and (max-height:675px){
+  :root{--nav:52px;--page-pad:1px}
+  .index .calendarHead{margin:1.2vh 0 .4vh}
+  .index .legend{margin-top:2px}
+  .greeting{margin-top:5px;padding-top:4px}
+  .greeting p{font-size:14px;line-height:1.7}
+  .scene{height:19%}
+  .dayHead{padding:12px 0}
+  .checkIn{padding:5px 0;gap:2px}
+  .editorTools{margin:3px 0 4px}
+  .editor{padding-bottom:14px}
+  .saveBar{padding-top:10px}
+}
+@media(min-width:861px) and (max-height:580px){
+  .scene{display:none}
+}
+@media(max-width:860px){
+  :root{--side:clamp(16px,5.3vw,45px);--nav:56px;--margin:13px;--cover:8px}
+  .book{width:calc(100% - 24px);height:calc(100dvh - 24px);border-radius:15px}
+  .book::before{border-radius:12px;inset:3px}
+  .sheets{grid-template-columns:minmax(0,1fr)}
+  .index{position:absolute;visibility:hidden;inset:0 auto auto 0;width:0;height:0;pointer-events:none}
+  .binding{display:none}
+  .right{padding:0 var(--side);border-radius:9px;box-shadow:0 2px 0 #cbc5b5,0 4px 0 #e9e5d7;background-image:linear-gradient(90deg,#e9e1d299,transparent 2%,transparent 99%,#ebe4d2)}
+  .mobileBrand{display:flex;position:relative;height:clamp(58px,8.7dvh,86px);overflow:hidden;margin:0 calc(-1 * var(--side));padding:0 var(--side);background:var(--ivory)}
+  .mobileBrand .brand{position:relative;font-size:clamp(18px,3.15vw,24px);gap:8px;z-index:1;letter-spacing:.07em}
+  .mobileBrand .brand .icon{width:25px}
+  .mobileBrand .iconButton{margin-right:-7px;color:var(--deep);background:#fffdf4ed;z-index:1;box-shadow:0 1px 4px #253a311c}
+  .mobileScene{position:absolute;bottom:0;right:0;width:56%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 37%);mix-blend-mode:multiply}
+  .mobileGreeting{display:flex;gap:8px;align-items:flex-start;padding:0 0 14px;font-family:var(--serif);color:var(--tone);font-size:14px}
+  .mobileGreeting span:first-child{color:var(--green)}
+  .mobileGreeting .icon{vertical-align:-.15em}
+  nav{gap:6px}
+  nav button{letter-spacing:.025em;gap:6px}
+  .dayHead{padding:21px 0 14px}
+  .dateTitle{font-size:20px}
+  .dateNumber{font-size:36px}
+  .dayTools{gap:6px}
+  .dayTools .today{padding:4px 9px;font-size:12px}
+  #weatherButton{font-size:13px;gap:6px;margin:0;padding:3px}
+  .editor{padding:0 2px 22px}
+  .editorTools{margin:3px 0 10px}
+  .toolGroup{margin-right:0}
+  .editorTools .quiet{min-height:38px}
+  .checkIn{padding:11px 0;gap:5px}
+  .saveBar{padding-top:16px}
+  .sleepControls .iconButton{height:38px;width:38px}
+  .measure{gap:16px}
+  .moodTrack{margin-right:0}
+  .measureLabel{gap:6px}
+  .sleepControls,.timePair{gap:11px}
+  .view-home{--line:34px}
+  .listRow{gap:8px}
+  input,select,textarea{font-size:16px}
+}
+@media(max-width:620px){
+  :root{--nav:56px;--side:clamp(12px,4.25vw,23px);--cover:5px}
+  .book{width:100%;height:100vh;height:100dvh;border-radius:0;padding:max(5px,env(safe-area-inset-top)) 5px max(8px,env(safe-area-inset-bottom))}
+  .book::before{display:none}
+  .right{border-radius:7px}
+  .mobileBrand{height:clamp(49px,7.6dvh,70px)}
+  .mobileBrand .brand{font-size:18px;letter-spacing:.045em;gap:6px}
+  .mobileBrand .brand .icon{width:23px}
+  .mobileBrand .iconButton{width:33px;height:33px;margin:0 -4px 0 0}
+  .mobileScene{width:58%}
+  nav{gap:4px;margin:0 -4px}
+  nav button{font-size:13px;gap:5px;letter-spacing:0}
+  nav button .icon{width:17px;height:17px}
+  .dayHead{padding:14px 0 10px;flex-wrap:nowrap;gap:0}
+  .dayPicker{gap:2px;margin-left:-6px;flex:none}
+  .dayPicker .iconButton{width:29px;height:40px}
+  .dateTitle{font-size:16px;gap:2px;white-space:nowrap}
+  .dateTitle .dateNumber{font-size:30px}
+  .dateTitle svg{width:16px;margin:4px 0 0 3px}
+  .dateTitle .weekday{font-size:12px;margin:0 2px;letter-spacing:0}
+  .dayTools .today{display:none}
+  .dayTools{flex:0 1 auto;justify-content:flex-end}
+  #weatherButton{font-size:12px;gap:4px;max-width:100%;flex:0 1 auto;padding:3px 0}
+  #weatherButton .icon:first-child{width:18px}
+  .mobileGreeting{font-size:13px;gap:6px;line-height:1.7;padding-bottom:11px}
+  .view-home{--writing-size:16px;--line:32px}
+  .editor{padding:0 1px 17px}
+  .editorTools{margin:0 0 6px}
+  .editorTools .quiet{padding:2px 4px;gap:5px;min-height:38px}
+  .checkIn{padding:9px 0;gap:4px}
+  .measure{gap:7px;justify-content:space-between}
+  .measureLabel{font-size:13px;gap:5px;letter-spacing:0}
+  .measureLabel svg{width:17px}
+  .moodTrack{margin:0 -1px;flex:1}
+  .moodTrack span{width:min(30px,91%);font-size:13px}
+  .sleepControls{flex:1;justify-content:space-evenly;gap:4px}
+  .timePair{gap:10px;font-size:13px}
+  .timePair label{gap:4px}
+  .timePair select{font-size:16px;height:39px;width:49px}
+  .sleepControls .iconButton{width:35px;height:35px}
+  .sleepControls [data-cmd="sleep-clear"]{width:25px}
+  .wakeDay{display:none}
+  .saveBar{gap:5px;padding-top:14px}
+  .saveInfo{font-size:12px}
+  button.save{min-height:44px;min-width:109px;font-size:14px;padding:9px 13px;gap:6px}
+  button.more{width:34px}
+  .dialogHead{padding:13px 17px}
+  .dialogHead h2{font-size:18px}
+  .dialogBody{padding:18px}
+  .dialogBody,.stack,.rowLink{font-size:14px}
+  .fieldGrid{gap:10px}
+  .rowDate{min-width:0;font-size:13px}
+  .rowDate small{font-size:11px}
+  .rowText{font-size:13px}
+  .buttonRow{gap:8px}
+  .buttonRow button{font-size:13px;padding:8px 12px}
+  .dialogBody .monthMoves{gap:0}
+  #toast{font-size:13px}
+  .calendarModal .dateCell span{width:min(96%,34px)}
+}
+@media(max-width:380px){
+  :root{--side:12px}
+  nav button{font-size:12px;gap:4px}
+  nav button .icon{width:15px}
+  .dayPicker{margin-left:-5px;gap:0}
+  .dateTitle .dateNumber{font-size:26px}
+  .dateTitle .weekday{font-size:11px}
+  .dateTitle svg{width:14px;margin-left:2px}
+  .dayPicker .iconButton{width:25px}
+  .moodTrack span{font-size:12px}
+  .measure{gap:5px}
+  .timePair{gap:6px;font-size:12px}
+  .timePair select{width:44px;background-position:right 4px center;padding:0 14px 0 2px}
+  .sleepControls .iconButton{width:31px;height:31px}
+  .sleepControls [data-cmd="sleep-clear"]{width:21px}
+  .sleepControls{gap:3px}
+  .monthName span{font-size:14px}
+  .monthName{font-size:15px;gap:2px}
+  .monthMoves .iconButton{width:30px}
+  .monthMoves .today{font-size:12px;padding:4px 8px}
+  .fieldGrid label{font-size:12px}
+  .saveBar{gap:4px}
+}
+@media(max-width:860px) and (max-height:690px){
+  :root{--nav:46px}
+  .mobileBrand{height:45px}
+  .dayHead{padding:7px 0}
+  .mobileGreeting{padding-bottom:6px;font-size:12px}
+  .editorTools{margin:0}
+  .checkIn{padding:6px 0;gap:0}
+  .saveBar{padding-top:10px}
+  .editor{padding-bottom:10px}
+}
+@media(max-height:510px){
+  .mobileBrand,.mobileGreeting{display:none}
+  :root{--nav:45px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.conditions{display:flex;align-items:center;gap:9px}
+.conditions span+span{border-left:1px solid var(--edge);padding-left:9px}
+.mobileGreeting .textButton{margin-left:auto;min-height:0;padding:0;font-size:12px;white-space:nowrap}
+@media(max-width:620px){
+  .dateTitle .weekday{font-size:13px}
+  .weekday span{display:none}
+  .weekday::before{content:"("}
+  .weekday::after{content:")"}
+  .conditions{display:block;line-height:1.55}
+  .conditions span{display:block}
+  .conditions span+span{border:none;padding-left:0}
+  .mobileGreeting{align-items:center}
+}
+@media(max-width:355px){
+  .dateTitle .dateNumber{font-size:24px}
+  .dateTitle{gap:1px;font-size:14px}
+  .dateTitle .weekday{font-size:12px}
+  #weatherButton{gap:2px;letter-spacing:0}
+  #weatherButton .icon:last-child{display:none}
+  .moodRow .measureLabel svg{display:none}
+  .moodTrack{margin:0}
+}

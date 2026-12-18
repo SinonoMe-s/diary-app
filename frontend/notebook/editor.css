@@ -1,0 +1,68 @@
+/* 本文は行送りに合わせた罫線を敷き、残りの紙面をすべて使う。 */
+.view-home{--line:36px;--writing-size:17px;display:flex;flex-direction:column}
+[data-size="large"] .view-home{--writing-size:20px;--line:41px}
+[data-size="small"] .view-home{--writing-size:16px;--line:32px}
+.editor{flex:1;display:flex;flex-direction:column;padding:0 6px clamp(17px,3.4vh,44px);min-height:min-content}
+.dayHead,.dayPicker,.dayTools,.dateTitle,.toolGroup,.editorTools,.saveBar,.measure,.measureLabel,.sleepControls,.timePair,.timePair label,.unsaved,.done{display:flex;align-items:center}
+.dayHead{justify-content:space-between;gap:6px;padding:clamp(18px,3.5vh,46px) 0 clamp(15px,2.6vh,35px);flex-wrap:wrap}
+.dayPicker{gap:clamp(2px,.6vw,12px);margin-left:-9px}
+.dayPicker h1{margin:0;font-size:inherit;line-height:1}
+.dateTitle{font-family:var(--serif);font-size:clamp(19px,1.6vw,26px);font-weight:500;align-items:baseline;gap:4px;line-height:1.15;letter-spacing:.03em;padding-block:4px}
+.dateNumber{font:normal clamp(35px,3.3vw,55px)/1 var(--numeral);color:var(--deep);font-variant-numeric:lining-nums}
+.dateTitle .weekday{font:500 clamp(14px,1.13vw,18px)/1.5 var(--sans);letter-spacing:.035em;margin-left:6px;color:var(--tone)}
+.dateTitle svg{align-self:center;color:var(--tone);margin:7px 0 0 7px}
+.dayTools{margin-left:auto;gap:12px;min-width:0}
+#weatherButton{font-size:14px;gap:8px;letter-spacing:.03em;min-height:40px;max-width:240px;flex:none}
+#weatherButton span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.writing{position:relative;flex:1 0 calc(var(--line)*4);min-height:calc(var(--line)*4);border:0}
+#diary{display:block;resize:none;position:absolute;inset:0;border:none;padding:0 2px 0;border-radius:0;height:100%;width:100%;font-size:var(--writing-size);line-height:var(--line);font-family:var(--serif);font-weight:400;letter-spacing:.05em;background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),var(--rule) calc(var(--line) - 1px) var(--line)) local;scrollbar-width:thin;scrollbar-color:#bdd0c3 transparent;outline:none;caret-color:var(--green);word-break:break-word}
+#diary::placeholder{font-size:.94em;font-family:var(--sans);color:#7c877e;letter-spacing:.065em;opacity:1}
+#diary:focus-visible{background-image:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),#c5d7cb calc(var(--line) - 1px) var(--line))}
+.editorTools{justify-content:space-between;margin:5px 0 clamp(8px,1.4vh,22px);line-height:1}
+#count,.editorTools .quiet{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#count{padding:0 3px}
+.toolGroup{gap:6px;margin-right:-5px}
+.toolGroup .quiet{gap:6px;min-height:34px}
+.checkIn{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(3px,.85vh,12px);padding:clamp(9px,1.8vh,26px) 0;border-block:1px solid var(--edge)}
+.measure{gap:clamp(10px,1.9vw,31px);min-width:0;min-height:42px}
+.measureLabel{font-weight:600;letter-spacing:.055em;gap:9px;white-space:nowrap;color:var(--ink);font-size:15px;flex:none}
+.measureLabel svg{color:var(--green)}
+.moodTrack{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));flex:1;position:relative;isolation:isolate;touch-action:pan-y;user-select:none;max-width:680px;margin-inline:-5px}
+.moodTrack::before{content:"";position:absolute;inset:50% 5% auto;z-index:-1;height:1px;background:#c5cfc1}
+.moodTrack button{height:42px;position:relative;touch-action:pan-y}
+.moodTrack span{display:grid;place-items:center;font:500 15px/1 var(--sans);width:min(34px,94%);height:auto;aspect-ratio:1;background:var(--paper);color:#435b55;border:1px solid #c3cec1;border-radius:50%;font-variant-numeric:tabular-nums;transition:background-color .12s}
+.moodTrack [aria-pressed="true"] span{background:var(--green);border-color:var(--green);font-weight:600;color:#fff;box-shadow:0 1px 4px #294d4426}
+.sleepControls{gap:9px}
+.sleepControls button{background:#f3f4eb;border:1px solid #ccd6ca;color:var(--deep);width:35px;height:35px}
+.sleepControls button:disabled{background:transparent}
+.sleepControls [data-cmd="sleep-clear"]{background:none;border:none;width:30px;height:34px}
+.sleepControls [data-cmd="sleep-clear"]:disabled{visibility:hidden}
+.sleepControls [data-cmd="sleep-clear"] .icon{width:16px}
+.timePair{gap:14px;font-size:14px}
+.timePair label{gap:5px;white-space:nowrap}
+.timePair select{cursor:pointer;appearance:none;width:53px;height:38px;line-height:1.1;padding:3px 18px 3px 5px;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.03em;text-align:center;border:0;border-radius:5px;background:#f0f0e6 url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 12 12' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23546962' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 6px center}
+.timePair select:disabled{opacity:.72}
+.wakeDay{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.saveBar{gap:10px;padding-top:clamp(13px,2.5vh,34px)}
+.saveInfo{margin-right:auto;font-size:13px;line-height:1.55;color:var(--muted)}
+.unsaved,.done{gap:6px}
+.done{color:var(--green)}
+.dirty{color:#87603b}
+#saveError{color:var(--danger);font-size:12px}
+.saveInfo .textButton{font-size:12px;padding:3px;min-height:24px}
+button.save{min-width:clamp(122px,10.6vw,180px);min-height:46px;font-size:15px;gap:10px}
+button.more{width:40px;min-height:40px;flex:none;font-size:14px;letter-spacing:.18em}
+.book.focused .index,.book.focused .binding,.book.focused nav,.book.focused .mobileBrand,.book.focused .checkIn,.book.focused .mobileGreeting{display:none}
+.book.focused .sheets{grid-template-columns:minmax(0,1fr)}
+.book.focused .right{border-radius:12px}
+.book.focused .editor{width:min(100%,920px);margin:auto}
+@media(hover:hover){
+  .moodTrack button[aria-pressed="false"]:hover span{background:#e0ece2;border-color:var(--green)}
+  .timePair select:hover{background-color:#e1e9df}
+}
+@media(min-width:1680px){
+  .checkIn{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:3vw}
+  .measure{gap:14px}
+  .wakeDay{display:none}
+  .sleepRow{justify-content:flex-end}
+}

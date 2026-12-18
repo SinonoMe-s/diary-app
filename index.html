@@ -1,0 +1,2407 @@
+<!doctype html>
+<html lang="ja" data-mode="local">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#244f4d">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>日々のノート</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='1' width='26' height='30' rx='4' fill='%2328504d'/%3E%3Cpath fill='%23f8eed9' d='M8 7q4-1 8 2 4-3 8-2v15q-4-1-8 2-4-3-8-2'/%3E%3Cpath stroke='%2328504d' d='M16 7v17'/%3E%3C/svg%3E">
+  <style>
+/* 紙面の寸法と綴じ具は画面の種類に依存させない。 */
+:root{
+  color-scheme:light;
+  --ink:#283e3c; --tone:#536965; --muted:#65726d; --paper:#fffdf5; --ivory:#faf7ec;
+  --green:#245b52; --deep:#184b45; --wash:#e4eee5; --gold:#b56c32; --danger:#9b432d;
+  --rule:#d3dacd; --edge:#ddd9c9; --soft:#f1efe4; --sun:#b04f3f; --sat:#496c8b;
+  --serif:Georgia,"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","MS PMincho",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic Medium","Noto Sans CJK JP",Meiryo,sans-serif;
+  --numeral:Georgia,"Times New Roman","Noto Serif",serif;
+  --margin:clamp(14px,2.35vmin,32px); --cover:clamp(9px,1.3vmin,15px);
+  --left:38%; --side:clamp(30px,3.75vw,76px); --nav:clamp(62px,8.3vh,86px);
+  --page-pad:clamp(3px,1.6vh,22px);
+  --grain:url("data:image/svg+xml,%3Csvg viewBox='0 0 135 135' width='135' height='135' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.81' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23f)' opacity='.18' d='M0 0h135v135H0z'/%3E%3C/svg%3E");
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;color:var(--ink);font:15px/1.65 var(--sans);-webkit-text-size-adjust:100%}
+html{background:#e8e5da}
+body{overflow:hidden;background:var(--grain),radial-gradient(ellipse at 25% 8%,#f6f2e7,#e1dfd4 80%);display:grid;place-items:center}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--serif);letter-spacing:.045em;font-weight:600;line-height:1.5}
+h1{font-size:clamp(24px,2.1vw,34px)}
+h2{font-size:21px}
+h3{font-size:15px;line-height:1.65;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+input,textarea,select{min-width:0;max-width:100%;accent-color:var(--green)}
+input,select,textarea{width:100%;border:1px solid #c9cebf;border-radius:8px;background:#fffef9;padding:9px 12px;line-height:1.6}
+textarea{resize:vertical}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;background:transparent;padding:0;min-width:0;line-height:1.45;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:disabled{cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid #387d70;outline-offset:2px}
+button:active:not(:disabled){filter:brightness(.89)}
+button,summary,select,label{-webkit-user-select:none;user-select:none}
+button,.listRow{transition:background-color .16s,color .16s,box-shadow .16s}
+::selection{background:#cde2d6;color:#193c39}
+.icon{flex:none;vertical-align:middle;display:inline-block}
+[hidden]{display:none!important}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+button.primary,button.secondary{border-radius:9px;min-height:43px;padding:10px 19px;font-weight:600;font-size:14px;letter-spacing:.035em}
+button.primary{color:#fffef8;background:var(--green);box-shadow:0 2px 4px #24453a16,inset 0 1px 0 #ffffff18}
+button.secondary{color:var(--green);border:1px solid #bfcabd;background:var(--paper)}
+button.primary:disabled,button.secondary:disabled{background:#e0e4da;color:#68706a;box-shadow:none}
+button.primary.destructive{background:var(--danger)}
+button.iconButton{width:36px;height:36px;flex:none;color:var(--tone);border-radius:50%}
+button.iconButton:disabled{color:#b8beb6}
+button.quiet,.textButton{font-size:13px;min-height:36px;padding:4px 8px;color:var(--tone);border-radius:6px}
+button.textButton{color:var(--green);font-weight:600;text-decoration:underline;text-underline-offset:4px}
+button.danger,.danger{color:var(--danger)}
+.muted,.hint{color:var(--muted);font-size:13px;line-height:1.75}
+.hint{font-size:12px}
+.book{
+  width:calc(100% - var(--margin)*2.7);height:calc(100vh - var(--margin)*2.2);height:calc(100dvh - var(--margin)*2.2);
+  position:relative;padding:var(--cover) calc(var(--cover)*1.15) calc(var(--cover)*1.3);
+  border-radius:21px;
+  background:var(--grain),linear-gradient(113deg,#244e46,#173b38 52%,#224740);
+  box-shadow:inset 0 1px 2px #65887a,inset 0 -2px 3px #122c27,0 1px 2px #39382855,0 9px 23px #4a463634,0 20px 48px #4a463616
+}
+.book::before{content:"";position:absolute;inset:4px;pointer-events:none;border:1px dashed #d8c9a74f;border-radius:18px}
+.sheets{position:relative;display:grid;grid-template-columns:var(--left) minmax(0,1fr);width:100%;height:100%;grid-template-rows:minmax(0,1fr);isolation:isolate}
+.leaf{position:relative;min-width:0;min-height:0;overflow:hidden;
+  background-color:var(--paper);
+  box-shadow:0 1px 0 #b4b4a5,0 3px 0 #efecdf,0 4px 0 #bebdab,0 5px 0 #e2e0d1,0 7px 4px #1c2c273b}
+.leaf::after{content:"";inset:0;position:absolute;pointer-events:none;background:var(--grain);mix-blend-mode:multiply;opacity:.48;z-index:3}
+.index{border-radius:12px 3px 4px 11px;background-image:linear-gradient(to right,#e9e3d3 0,transparent 1%,transparent 91%,#eee9da66 96%,#c7c0ac73 100%);background-color:var(--ivory);box-shadow:-2px 1px 0 #e8e4d6,-3px 2px 0 #c5c1ab,-4px 3px 0 #ebe7da,0 4px 0 #bebdab,0 5px 0 #e2e0d1,0 7px 4px #1c2c273b}
+.right{display:flex;flex-direction:column;padding:var(--page-pad) var(--side) 0 calc(var(--side) + 4px);border-radius:3px 12px 11px 4px;
+  background-image:linear-gradient(to right,#cfc6b49c 0,#ede9dc75 1.7%,transparent 5.2%,transparent 99.4%,#e4ddcc);
+  box-shadow:2px 1px 0 #eeeadd,3px 2px 0 #c5c1ab,4px 3px 0 #ebe7da,0 4px 0 #bebdab,0 5px 0 #e2e0d1,0 7px 4px #1c2c273b}
+.binding{position:absolute;left:var(--left);width:0;top:0;bottom:0;pointer-events:none;z-index:4;border-right:1px solid #81795e63;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:10vh 0}
+.binding i{position:relative;width:clamp(26px,3.1vw,47px);height:clamp(7px,.8vw,11px);
+  background:linear-gradient(0deg,#746042,#a1855c 12%,#d7c49c 30%,#fff3ce 58%,#ad976e 85%,#826945 100%);
+  border-radius:50%/45%;box-shadow:0 3px 3px #5c411a42,0 1px 0 #614f32}
+.binding i::before,.binding i::after{content:"";position:absolute;z-index:-1;top:50%;border-radius:50%;background:#544f3b;
+  width:11px;height:15px;box-shadow:0 1px 1px #fff,-1px -1px 1px #9e9786,inset 0 2px 2px #37342c;transform:translateY(-42%)}
+.binding i::before{left:-3px}.binding i::after{right:-3px}
+.indexContent{position:relative;height:100%;padding:var(--page-pad) calc(var(--side) + 3px) 0 var(--side);display:flex;flex-direction:column;overflow:auto;scrollbar-width:thin}
+.identity,.mobileBrand{display:flex;align-items:center;justify-content:space-between;height:var(--nav);flex:none;border-bottom:1px solid var(--edge)}
+.brand{display:flex;align-items:center;gap:11px;font:600 clamp(20px,1.7vw,29px)/1.4 var(--serif);letter-spacing:.09em;color:var(--deep)}
+.brand .icon{stroke-width:1.45}
+.searchButton{margin-right:-6px}
+.mobileBrand,.mobileGreeting{display:none}
+nav{display:flex;align-items:stretch;justify-content:space-between;height:var(--nav);flex:none;gap:clamp(4px,2vw,38px);border-bottom:1px solid var(--edge)}
+nav button{color:#53625c;white-space:nowrap;gap:9px;min-height:44px;position:relative;flex:1 1 auto;font-size:clamp(14px,1.12vw,18px);font-weight:500;letter-spacing:.06em}
+nav button .icon{width:1.29em;height:1.29em}
+nav button[aria-current]{color:var(--green);font-weight:700}
+nav button[aria-current]::after{content:"";position:absolute;bottom:-1px;left:4%;width:92%;height:3px;border-radius:3px 3px 0 0;background:var(--green)}
+main{flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#d6d9cd transparent;outline:none}
+main:not(.view-home){padding:clamp(20px,3.4vh,45px) 5px 36px 2px}
+.calendarHead,.monthMoves,.monthName,.legend{display:flex;align-items:center}
+.calendarHead{justify-content:space-between;margin:clamp(14px,2.8vh,37px) 0 clamp(8px,1.5vh,18px);gap:4px}
+.monthName{gap:4px;align-items:baseline;line-height:1.35;font-family:var(--serif);font-weight:500;font-size:18px;letter-spacing:.04em}
+.monthName span{font-size:17px;margin-right:4px}
+.monthName b{font:normal clamp(25px,2.3vw,38px)/1.25 var(--numeral);font-variant-numeric:lining-nums}
+.monthName .icon{align-self:center;transform:translateY(3px)}
+.monthMoves{gap:4px;margin-right:-8px}
+button.today{font-size:13px;color:var(--green);padding:5px 11px;min-height:31px;background:#ffffff42;border:1px solid #b9c6bb;border-radius:20px;white-space:nowrap}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(0,auto);align-items:center;margin:0 -3%;font-variant-numeric:tabular-nums}
+.calendar>*{display:flex;align-items:center;justify-content:center}
+.week{font-size:13px;color:var(--tone);padding:4px 0 8px}
+.calendar>:nth-child(7n-1){color:var(--sat)}
+.calendar>:nth-child(7n){color:var(--sun)}
+.dateCell{height:clamp(32px,5.12vh,59px);font:500 clamp(15px,1.2vw,19px)/1 var(--sans);position:relative;isolation:isolate}
+.dateCell span{display:grid;place-items:center;width:clamp(29px,4.3vh,46px);aspect-ratio:1;position:relative;border-radius:50%;transition:background-color .15s}
+.dateCell.outside,.dateCell:disabled{opacity:.42}
+.dateCell[aria-current] span{box-shadow:inset 0 0 0 1px var(--green)}
+.dateCell.picked span{background:var(--green);color:white;font-weight:600;box-shadow:0 2px 4px #12322523}
+.recorded span:after,.drafted span:before,.legend>*:before{content:"";display:inline-block;width:5px;height:5px;border-radius:100%;background:var(--green)}
+.recorded span:after,.drafted span:before{position:absolute;bottom:7%;left:50%;margin-left:-2.5px}
+.drafted span:before,.legend .draftDot:before{background:#ce7d42}
+.recorded.drafted span:after{margin-left:-6px}
+.drafted.recorded span:before{margin-left:1px}
+.picked.recorded span:after{background:#fff}
+.picked.drafted span:before{background:#fec084}
+.legend{gap:20px;justify-content:center;margin-top:clamp(5px,1vh,20px);color:var(--muted)}
+.legend>*{font-size:12px;display:flex;align-items:center;gap:7px;min-height:28px;letter-spacing:.04em}
+.legend>*:before{width:7px;height:7px}
+.legend .draftDot:enabled{color:#984c26;text-decoration:underline;text-underline-offset:3px}
+.greeting{margin-top:clamp(12px,2.2vh,36px);border-top:1px solid var(--edge);padding:clamp(12px,2.3vh,32px) 0 0}
+.greeting>div{display:flex;align-items:center;gap:9px;color:var(--green);font-size:13px;letter-spacing:.08em;font-weight:600}
+.greeting .iconButton{margin-left:auto;margin-right:-7px;color:#697e70}
+.greeting .iconButton .icon{width:16px}
+.greeting p{margin-top:5px;line-height:1.95;font-size:clamp(15px,1.18vw,19px);font-family:var(--serif);letter-spacing:.035em;text-wrap:pretty}
+.scene{position:absolute;inset:auto 0 0;height:26%;pointer-events:none;overflow:hidden;border-radius:0 0 0 10px;mix-blend-mode:multiply}
+.scene>svg{display:block;position:absolute;inset:auto 0 0;width:100%;height:100%}
+@media(hover:hover){
+  button:enabled:is(.quiet,.iconButton,.today,.secondary,.rowLink,.listRow,.textButton):hover{background:var(--wash);color:var(--deep)}
+  .dateCell:enabled:not(.picked):hover span{background:#e4e9dd}
+  nav button:hover,.monthName:hover,.dateTitle:hover{color:var(--green);background:linear-gradient(transparent,#e6ebdf70)}
+  button.primary:enabled:hover{background:var(--deep);box-shadow:0 3px 7px #25483b2b}
+  button.destructive:enabled:hover{background:#80331e}
+}
+
+/* 本文は行送りに合わせた罫線を敷き、残りの紙面をすべて使う。 */
+.view-home{--line:36px;--writing-size:17px;display:flex;flex-direction:column}
+[data-size="large"] .view-home{--writing-size:20px;--line:41px}
+[data-size="small"] .view-home{--writing-size:16px;--line:32px}
+.editor{flex:1;display:flex;flex-direction:column;padding:0 6px clamp(17px,3.4vh,44px);min-height:min-content}
+.dayHead,.dayPicker,.dayTools,.dateTitle,.toolGroup,.editorTools,.saveBar,.measure,.measureLabel,.sleepControls,.timePair,.timePair label,.unsaved,.done{display:flex;align-items:center}
+.dayHead{justify-content:space-between;gap:6px;padding:clamp(18px,3.5vh,46px) 0 clamp(15px,2.6vh,35px);flex-wrap:wrap}
+.dayPicker{gap:clamp(2px,.6vw,12px);margin-left:-9px}
+.dayPicker h1{margin:0;font-size:inherit;line-height:1}
+.dateTitle{font-family:var(--serif);font-size:clamp(19px,1.6vw,26px);font-weight:500;align-items:baseline;gap:4px;line-height:1.15;letter-spacing:.03em;padding-block:4px}
+.dateNumber{font:normal clamp(35px,3.3vw,55px)/1 var(--numeral);color:var(--deep);font-variant-numeric:lining-nums}
+.dateTitle .weekday{font:500 clamp(14px,1.13vw,18px)/1.5 var(--sans);letter-spacing:.035em;margin-left:6px;color:var(--tone)}
+.dateTitle svg{align-self:center;color:var(--tone);margin:7px 0 0 7px}
+.dayTools{margin-left:auto;gap:12px;min-width:0}
+#weatherButton{font-size:14px;gap:8px;letter-spacing:.03em;min-height:40px;max-width:240px;flex:none}
+#weatherButton span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.writing{position:relative;flex:1 0 calc(var(--line)*4);min-height:calc(var(--line)*4);border:0}
+#diary{display:block;resize:none;position:absolute;inset:0;border:none;padding:0 2px 0;border-radius:0;height:100%;width:100%;font-size:var(--writing-size);line-height:var(--line);font-family:var(--serif);font-weight:400;letter-spacing:.05em;background:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),var(--rule) calc(var(--line) - 1px) var(--line)) local;scrollbar-width:thin;scrollbar-color:#bdd0c3 transparent;outline:none;caret-color:var(--green);word-break:break-word}
+#diary::placeholder{font-size:.94em;font-family:var(--sans);color:#7c877e;letter-spacing:.065em;opacity:1}
+#diary:focus-visible{background-image:repeating-linear-gradient(transparent 0 calc(var(--line) - 1px),#c5d7cb calc(var(--line) - 1px) var(--line))}
+.editorTools{justify-content:space-between;margin:5px 0 clamp(8px,1.4vh,22px);line-height:1}
+#count,.editorTools .quiet{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#count{padding:0 3px}
+.toolGroup{gap:6px;margin-right:-5px}
+.toolGroup .quiet{gap:6px;min-height:34px}
+.checkIn{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(3px,.85vh,12px);padding:clamp(9px,1.8vh,26px) 0;border-block:1px solid var(--edge)}
+.measure{gap:clamp(10px,1.9vw,31px);min-width:0;min-height:42px}
+.measureLabel{font-weight:600;letter-spacing:.055em;gap:9px;white-space:nowrap;color:var(--ink);font-size:15px;flex:none}
+.measureLabel svg{color:var(--green)}
+.moodTrack{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));flex:1;position:relative;isolation:isolate;touch-action:pan-y;user-select:none;max-width:680px;margin-inline:-5px}
+.moodTrack::before{content:"";position:absolute;inset:50% 5% auto;z-index:-1;height:1px;background:#c5cfc1}
+.moodTrack button{height:42px;position:relative;touch-action:pan-y}
+.moodTrack span{display:grid;place-items:center;font:500 15px/1 var(--sans);width:min(34px,94%);height:auto;aspect-ratio:1;background:var(--paper);color:#435b55;border:1px solid #c3cec1;border-radius:50%;font-variant-numeric:tabular-nums;transition:background-color .12s}
+.moodTrack [aria-pressed="true"] span{background:var(--green);border-color:var(--green);font-weight:600;color:#fff;box-shadow:0 1px 4px #294d4426}
+.sleepControls{gap:9px}
+.sleepControls button{background:#f3f4eb;border:1px solid #ccd6ca;color:var(--deep);width:35px;height:35px}
+.sleepControls button:disabled{background:transparent}
+.sleepControls [data-cmd="sleep-clear"]{background:none;border:none;width:30px;height:34px}
+.sleepControls [data-cmd="sleep-clear"]:disabled{visibility:hidden}
+.sleepControls [data-cmd="sleep-clear"] .icon{width:16px}
+.timePair{gap:14px;font-size:14px}
+.timePair label{gap:5px;white-space:nowrap}
+.timePair select{cursor:pointer;appearance:none;width:53px;height:38px;line-height:1.1;padding:3px 18px 3px 5px;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:.03em;text-align:center;border:0;border-radius:5px;background:#f0f0e6 url("data:image/svg+xml,%3Csvg width='12' height='12' viewBox='0 0 12 12' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='%23546962' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 6px center}
+.timePair select:disabled{opacity:.72}
+.wakeDay{font-size:12px;color:var(--muted);margin-left:auto;white-space:nowrap}
+.saveBar{gap:10px;padding-top:clamp(13px,2.5vh,34px)}
+.saveInfo{margin-right:auto;font-size:13px;line-height:1.55;color:var(--muted)}
+.unsaved,.done{gap:6px}
+.done{color:var(--green)}
+.dirty{color:#87603b}
+#saveError{color:var(--danger);font-size:12px}
+.saveInfo .textButton{font-size:12px;padding:3px;min-height:24px}
+button.save{min-width:clamp(122px,10.6vw,180px);min-height:46px;font-size:15px;gap:10px}
+button.more{width:40px;min-height:40px;flex:none;font-size:14px;letter-spacing:.18em}
+.book.focused .index,.book.focused .binding,.book.focused nav,.book.focused .mobileBrand,.book.focused .checkIn,.book.focused .mobileGreeting{display:none}
+.book.focused .sheets{grid-template-columns:minmax(0,1fr)}
+.book.focused .right{border-radius:12px}
+.book.focused .editor{width:min(100%,920px);margin:auto}
+@media(hover:hover){
+  .moodTrack button[aria-pressed="false"]:hover span{background:#e0ece2;border-color:var(--green)}
+  .timePair select:hover{background-color:#e1e9df}
+}
+@media(min-width:1680px){
+  .checkIn{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:3vw}
+  .measure{gap:14px}
+  .wakeDay{display:none}
+  .sleepRow{justify-content:flex-end}
+}
+
+/* ダイアログと共通の補助操作 */
+#toast{position:fixed;z-index:15;bottom:max(4vh,env(safe-area-inset-bottom));left:50%;transform:translate(-50%,8px);width:max-content;max-width:calc(100% - 42px);background:#254840;color:white;border-radius:10px;padding:11px 19px;box-shadow:0 7px 18px #14292120;font-size:14px;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+dialog{width:min(500px,calc(100vw - 34px));max-width:none;max-height:calc(100dvh - 48px);border:none;padding:0;border-radius:15px;color:var(--ink);background:var(--paper);box-shadow:0 20px 68px #233a3540;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
+.dialogHead,.dialogBody{padding:20px 26px}
+.dialogHead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex:none;border-bottom:1px solid var(--edge);padding-block:15px}
+.dialogHead h2{font-size:20px;font-weight:600;letter-spacing:.025em}
+.dialogHead .iconButton{margin-right:-7px}
+.dialogBody{min-height:0;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.dialogBody p+p,.dialogBody p+h3,.dialogBody p+.buttonRow{margin-top:15px}
+.dialogError{color:var(--danger);font-size:14px}
+.dialogError:empty{display:none}
+.dialogBody h3{margin-bottom:5px}
+.dialogBody button{white-space:normal}
+.smallDialog{width:min(405px,calc(100vw - 30px))}
+.calendarModal{width:min(430px,calc(100vw - 26px))}
+.calendarModal .calendarHead{margin-top:0}
+.calendarModal .dateCell{height:clamp(40px,6vh,52px)}
+.calendarModal .dateCell span{width:37px}
+.calendarModal .legend{margin-bottom:10px}
+.stack{display:flex;flex-direction:column;gap:16px}
+.stack label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;min-width:0}
+.stack :is(input,select,textarea){font:400 16px/1.5 var(--sans)}
+.stack .buttonRow{margin-top:3px}
+.fieldGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.buttonRow{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.serviceLine{padding:12px 14px;background:#f1f2e8;border-radius:8px}
+.serviceLine button+p,.serviceLine p+button{margin-top:10px}
+.rowLink{display:flex;justify-content:flex-start;width:100%;min-height:46px;gap:12px;color:var(--green);border-top:1px solid var(--edge);font-size:14px;line-height:1.6;text-align:left}
+.rowLink svg:nth-of-type(2){margin-left:auto}
+.listRow{padding:13px 0;display:flex;width:100%;justify-content:flex-start;gap:13px;color:var(--ink);text-align:left;border-top:1px solid var(--edge);min-height:46px}
+.rowDate{font-family:var(--serif);white-space:nowrap;font-weight:600;min-width:102px}
+.rowDate small,.rowText small{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:400}
+.rowText small{display:block;margin-top:3px}
+.rowText{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listRow>.icon{color:var(--muted);flex:none}
+.draftTag{color:var(--gold);white-space:nowrap;font-weight:600}
+.searchField{display:flex;align-items:center;gap:10px}
+.searchField input{font-size:16px;flex:1}
+.searchLabels{display:flex;align-items:center;justify-content:space-between;margin:15px 0 6px;font-size:13px;color:var(--muted)}
+.searchModal{width:min(570px,calc(100vw - 30px))}
+.blank{font-size:14px;line-height:1.95;color:var(--tone);padding:24px 2px}
+.extract{white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--serif);background:var(--soft);padding:10px 15px;border-radius:7px;max-height:200px;overflow:auto}
+.empty{padding:30px 10px;align-self:center}
+.empty p{margin:17px auto;line-height:2}
+
+/* 比較・メンターの見出しと期間指定 */
+.viewTitle,.subhead,.range,.chartLegend,.trend figcaption,.chartMove,.settingLine,.selectionFoot,.selectAll{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.subhead{margin:19px 0 11px}
+.subhead h2,.settingSection h2,.comparisons h3{font:600 clamp(18px,1.45vw,23px)/1.55 var(--serif);letter-spacing:.025em;color:var(--deep)}
+.subhead small,.chartMove,.settingLine span,.selectionFoot{font:400 13px/1.6 var(--sans);color:var(--tone)}
+.segment{display:flex;gap:4px;align-items:center;background:var(--soft);padding:4px;border-radius:9px}
+.segment button{flex:1 1 auto;min-height:35px;padding:5px 13px;font-size:13px;border-radius:6px;white-space:nowrap;color:var(--tone)}
+.segment button[aria-pressed=true]{background:var(--green);color:white;font-weight:600;box-shadow:0 1px 3px #11302721}
+.range{justify-content:flex-start;margin:6px 0 13px -2px;gap:4px;color:var(--tone)}
+.range .iconButton{width:33px;height:36px}
+.periodText{font-size:13px;font-variant-numeric:tabular-nums;min-height:39px;white-space:nowrap;gap:10px}
+.range .today{margin-left:4px}
+.draftNotice{font-size:13px;color:var(--tone);margin-bottom:14px}
+.draftNotice button{font-size:13px;min-height:28px;padding-block:2px}
+.totals{border-block:1px solid var(--edge);display:grid;grid-template-columns:.9fr 1fr 1.2fr;gap:0;margin:0 0 29px;padding:17px 0}
+.totals>div{border-right:1px solid var(--edge);text-align:center}
+.totals>div:last-child{border:0}
+.totals dt{font-size:13px;color:var(--muted)}
+.totals dd{font:normal clamp(25px,2.3vw,33px)/1.36 var(--numeral);margin:2px 0 0;color:var(--deep)}
+.totals dd small{font:500 13px/1.1 var(--sans)}
+.metrics{margin:10px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.metrics .icon{height:17px;width:17px}
+.emptyReview{border-top:1px solid var(--edge);margin:15px auto 0;text-align:center;padding:clamp(34px,8vh,95px) 12px;line-height:2;color:var(--tone)}
+.emptyReview h2{margin:24px auto 14px;font-size:clamp(18px,1.6vw,23px);color:var(--green)}
+.emptyReview p{max-width:390px;margin:0 auto 21px;font-size:14px}
+.emptyReview .buttonRow{justify-content:center}
+.trend{margin:14px 0 20px}
+.trend figcaption{font-size:13px;color:var(--muted);margin-bottom:12px;min-height:30px}
+.chartLegend{justify-content:flex-start;gap:17px}
+.chartLegend>*{font-weight:500;display:inline-flex;align-items:center;gap:6px;color:#905623}
+.chartLegend strong{color:var(--green)}
+.chartLegend>*::before{content:"";display:block;width:8px;height:8px;background:currentColor;border-radius:50%}
+.chartMove{gap:2px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chartMove .iconButton{height:32px;width:32px}
+.plot{position:relative;isolation:isolate;margin:0 0 8px 25px;display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr))}
+.gridLine{position:absolute;z-index:-1;left:0;width:100%;border-top:1px dashed #d3dacd;pointer-events:none}
+.gridLine small{position:absolute;right:100%;margin-right:8px;transform:translateY(-54%);font-size:12px;color:var(--tone)}
+.links{position:absolute;inset:0;width:100%;height:134px;z-index:-1;color:#57897d;pointer-events:none}
+.chartDay{flex-direction:column;justify-content:flex-start;gap:4px;border-radius:7px;min-height:185px;padding-bottom:4px;font-variant-numeric:tabular-nums}
+.pointArea{position:relative;width:100%;height:137px;display:block}
+.mark{position:absolute;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--paper);color:#fff;font-size:12px;font-weight:600}
+.chartMetric,.chartDate{font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chartMetric{font-weight:600;color:#905623}
+.chartDate{color:var(--tone);font-size:12px}
+.inlineTip{padding:8px 12px;border-left:2px solid #dba968;margin:13px 0 8px;font-size:13px;color:#665b40;background:#f7f2e2;line-height:1.75}
+.comparisons{border-block:1px solid var(--edge);padding:16px 0}
+.comparisons .subhead{margin:0 0 10px}
+.comparisons h3{font-size:16px}
+.comparisons .hint{margin-top:7px}
+.compareRow{display:grid;grid-template-columns:minmax(110px,28%) minmax(0,1fr) 36px 38px 16px;align-items:center;gap:10px;min-height:39px;width:100%;line-height:1.6;font-size:14px;text-align:left;padding:3px 4px}
+.compareRow>span{overflow-wrap:anywhere}
+.compareRow b{text-align:right;color:var(--deep)}
+.compareRow[aria-pressed="true"]{background:var(--wash)}
+.compareRow small{text-align:right;color:var(--tone);font-size:12px}
+.bar{height:9px;border-radius:6px;background:#ebeee6;display:block;overflow:hidden}
+.bar i{height:100%;border-radius:inherit;background:#5b8d7b;display:block}
+.talkLink{text-align:right;margin:18px 0}
+.reviewList,.answer{scroll-margin-top:16px}
+.reviewList .listRow,.sourceList .listRow{align-items:flex-start}
+.reviewList .rowText,.sourceList .rowText{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+.reviewList .rowText small,.sourceList .rowText small{line-height:1.65}
+.reviewList .listRow>.icon,.sourceList .listRow>.icon{margin-top:5px}
+.mentorIntro{padding:12px 15px;background:var(--soft);border-radius:8px;font-size:13px;color:var(--tone);line-height:1.85}
+.scopeTools{padding-bottom:19px;margin-bottom:20px;border-bottom:1px solid var(--edge)}
+.scopeTools .subhead{margin-top:20px}
+.scopeTools .secondary{font-size:13px;padding:7px 15px;min-height:39px}
+.chosenDays{display:flex;flex-wrap:wrap;gap:7px}
+.dayChip{font-size:13px;color:var(--deep);background:var(--wash);border-radius:15px;padding:5px 12px;min-height:32px}
+.questionBlock{margin:20px 0}
+.questionBlock label{font-weight:600;font-size:15px}
+.questionBlock textarea{min-height:90px;margin:9px 0 7px;font-size:16px;display:block;resize:vertical;line-height:1.8;padding:12px 14px}
+.questionBlock .buttonRow{justify-content:space-between}
+.questionBlock .textButton{font-size:13px;text-align:left;padding:4px}
+.questionBlock .dialogError{margin-top:10px}
+.answer{padding:6px 0 12px;border-block:1px solid var(--edge);margin:22px 0}
+.answer .subhead{margin-top:11px}
+.asked{font-weight:500;overflow-wrap:anywhere;white-space:pre-wrap;font-size:14px}
+.citation{padding:14px 0 6px}
+.citation+.citation{border-top:1px solid var(--edge)}
+.citation .note{margin-bottom:9px;white-space:pre-wrap;overflow-wrap:anywhere}
+.citation blockquote{margin:0;border-left:2px solid #aebda5;padding:3px 14px;font:16px/1.9 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
+.citation button{padding:5px 0}
+.choiceModal{width:min(540px,calc(100vw - 25px))}
+.selectAll{justify-content:flex-start;margin:8px 0 4px}
+.selectAll .textButton{padding-left:0}
+.sourceChoice{border-top:1px solid var(--edge);padding:10px 0;font-size:14px}
+.sourceChoice label{display:flex;align-items:flex-start;gap:10px;cursor:pointer;padding-block:4px}
+.sourceChoice label input{width:19px;height:19px;flex:none;margin:3px 0 0}
+.sourceChoice label span{overflow-wrap:anywhere}
+.sourceChoice label small{display:block;color:var(--tone);font-size:13px}
+.sourceChoice summary,.settingsContent summary{cursor:pointer;font-size:13px;color:var(--green);padding-block:6px}
+.sourceChoice details,.sourceChoice>small{margin-left:29px}
+.selectionFoot{position:sticky;z-index:1;bottom:-21px;background:var(--paper);border-top:1px solid var(--edge);padding:12px 0}
+.settingSection{margin:24px 0 0;border-top:1px solid var(--edge);padding-top:22px}
+.settingSection .subhead{margin-top:0}
+.settingSection .segment{width:min(100%,380px)}
+.settingLine{font-size:14px;margin:15px 0 5px;overflow-wrap:anywhere}
+.settingLine span{overflow-wrap:anywhere}
+.settingLine button{white-space:nowrap}
+.settingsContent details{padding:6px 0}
+.settingsContent summary{font-size:14px}
+.settingsContent details p{font-size:14px;color:var(--tone);padding:8px 0}
+.leftButtons{justify-content:flex-start;margin:15px 0}
+.fontSample{font:17px/2 var(--serif);padding:0;margin:12px auto 0;border-bottom:1px solid var(--rule)}
+[data-size="large"] .fontSample{font-size:20px}
+[data-size="small"] .fontSample{font-size:16px}
+@media(hover:hover){
+  .segment button[aria-pressed=false]:hover{background:#dbe4d7}
+  .compareRow:hover,.dayChip:hover{background:var(--wash)}
+  .chartDay:hover{background:#84ac9424}
+  .chartDay:hover .mark{box-shadow:0 0 0 4px #b1cbbd}
+  .periodText:hover{text-decoration:underline;text-underline-offset:4px}
+}
+@media(max-width:620px){
+  main:not(.view-home){padding:18px 2px 28px}
+  .viewTitle{gap:4px}
+  .viewTitle h1,.settingsContent h1{font-size:22px;letter-spacing:.015em;white-space:nowrap}
+  .segment{gap:2px;padding:3px}
+  .segment button{font-size:12px;min-height:34px;gap:4px;padding:4px 8px}
+  .segment.metrics button{padding:3px 0}
+  .range{gap:2px;margin:5px 0 12px}
+  .periodText{font-size:12px;letter-spacing:0;gap:5px}
+  .range .iconButton{width:27px}
+  .range .today{margin:0;padding:4px 8px;font-size:12px}
+  .totals{padding:11px 0;margin:0 0 18px}
+  .totals dt,.totals dd small{font-size:11px}
+  .totals dd{font-size:23px}
+  .subhead{gap:5px;flex-wrap:wrap;margin:16px 0 8px}
+  .subhead h2,.settingSection h2{font-size:17px}
+  .subhead small{font-size:12px}
+  .subhead h3{font-size:15px}
+  .trend figcaption{gap:4px;font-size:12px;margin-bottom:8px;flex-wrap:wrap}
+  .trend{margin:6px 0 15px}
+  .chartMove{font-size:11px;gap:0}
+  .chartMove .iconButton{width:26px}
+  .chartLegend{gap:10px}
+  .plot{margin-left:20px}
+  .chartMetric,.chartDate{font-size:11px}
+  .compareRow{grid-template-columns:minmax(80px,33%) minmax(0,1fr) 22px 32px 14px;font-size:12px;gap:5px;padding-inline:1px}
+  .compareRow small{font-size:11px}
+  .talkLink .secondary{width:100%;font-size:13px;padding-inline:4px;gap:6px}
+  .emptyReview{padding-top:38px}
+  .emptyReview h2{font-size:17px}
+  .mentorIntro{font-size:13px;padding:9px 12px}
+  .scopeTools .secondary{font-size:12px;padding:5px 8px}
+  .questionBlock .textButton{padding:2px;font-size:12px}
+  .scopeTools .subhead h2 small{font-size:11px}
+  .mentor .buttonRow{gap:6px}
+  .settingSection{margin-top:18px;padding-top:16px}
+  .leftButtons{gap:6px}
+  .settingsContent .secondary{font-size:13px}
+}
+@media(max-width:360px){
+  .viewTitle h1{font-size:19px}
+  .segment.periods button{padding:4px 6px}
+  .range{flex-wrap:wrap}
+  .periodText{font-size:11px;gap:4px}
+  .range .iconButton{width:23px}
+  .range .today{padding:4px 6px}
+  .subhead h2{font-size:16px}
+  .totals dd{font-size:21px}
+  .totals dd small{font-size:10px}
+  .scopeTools .subhead{gap:4px}
+  .scopeTools .secondary{min-height:36px}
+  .scopeTools .secondary svg{display:none}
+}
+
+/* 6週の月や低い画面でも日付と一言が重ならないようにする。 */
+@media(min-width:861px){
+  .index .calendar:has(>:nth-child(43)) .dateCell{height:clamp(30px,4.27vh,50px)}
+  .index .calendar:has(>:nth-child(43)) .dateCell span{width:clamp(28px,3.92vh,44px)}
+  .index .dateCell span{max-width:96%}
+}
+@media(min-width:861px) and (max-height:840px){
+  .index .calendarHead{margin:1.9vh 0 1vh}
+  .greeting{margin-top:1.4vh;padding-top:1.1vh}
+  .greeting p{margin-top:1px;font-size:15px;line-height:1.8}
+  .index .week{padding:3px 0 5px}
+  .scene{height:24%}
+}
+@media(min-width:861px) and (max-width:1100px){
+  :root{--side:clamp(22px,2.85vw,32px);--left:39%}
+  .dayPicker{gap:0}
+  .dayHead{gap:5px;flex-wrap:nowrap}
+  .dayTools{gap:4px;flex-shrink:1}
+  #weatherButton{max-width:100%;flex:0 1 auto;font-size:13px;gap:5px;margin:0;padding:4px}
+  .dayPicker .iconButton{width:30px}
+  .dateTitle{font-size:17px;gap:2px;white-space:nowrap}
+  .dateNumber{font-size:31px}
+  .dateTitle .weekday{font-size:13px}
+  .dateTitle svg{margin:2px 0 0 5px}
+  .dayTools button.today{display:none}
+  .monthName{font-size:15px;gap:3px}
+  .monthName span{font-size:14px;margin:0}
+  .monthMoves{gap:0}
+  .monthMoves .iconButton{width:34px}
+  .monthMoves .today{padding:4px 8px}
+  .greeting p{font-size:14px;line-height:1.75}
+  .scene{height:21%}
+  .wakeDay{font-size:11px}
+  .sleepControls,.timePair{gap:7px}
+  .right{padding-right:calc(var(--side) - 6px)}
+  .measure{gap:13px}
+  .measureLabel{font-size:14px;gap:6px}
+}
+@media(min-width:861px) and (max-height:675px){
+  :root{--nav:52px;--page-pad:1px}
+  .index .calendarHead{margin:1.2vh 0 .4vh}
+  .index .legend{margin-top:2px}
+  .greeting{margin-top:5px;padding-top:4px}
+  .greeting p{font-size:14px;line-height:1.7}
+  .scene{height:19%}
+  .dayHead{padding:12px 0}
+  .checkIn{padding:5px 0;gap:2px}
+  .editorTools{margin:3px 0 4px}
+  .editor{padding-bottom:14px}
+  .saveBar{padding-top:10px}
+}
+@media(min-width:861px) and (max-height:580px){
+  .scene{display:none}
+}
+@media(max-width:860px){
+  :root{--side:clamp(16px,5.3vw,45px);--nav:56px;--margin:13px;--cover:8px}
+  .book{width:calc(100% - 24px);height:calc(100dvh - 24px);border-radius:15px}
+  .book::before{border-radius:12px;inset:3px}
+  .sheets{grid-template-columns:minmax(0,1fr)}
+  .index{position:absolute;visibility:hidden;inset:0 auto auto 0;width:0;height:0;pointer-events:none}
+  .binding{display:none}
+  .right{padding:0 var(--side);border-radius:9px;box-shadow:0 2px 0 #cbc5b5,0 4px 0 #e9e5d7;background-image:linear-gradient(90deg,#e9e1d299,transparent 2%,transparent 99%,#ebe4d2)}
+  .mobileBrand{display:flex;position:relative;height:clamp(58px,8.7dvh,86px);overflow:hidden;margin:0 calc(-1 * var(--side));padding:0 var(--side);background:var(--ivory)}
+  .mobileBrand .brand{position:relative;font-size:clamp(18px,3.15vw,24px);gap:8px;z-index:1;letter-spacing:.07em}
+  .mobileBrand .brand .icon{width:25px}
+  .mobileBrand .iconButton{margin-right:-7px;color:var(--deep);background:#fffdf4ed;z-index:1;box-shadow:0 1px 4px #253a311c}
+  .mobileScene{position:absolute;bottom:0;right:0;width:56%;height:100%;mask-image:linear-gradient(90deg,transparent,#000 37%);mix-blend-mode:multiply}
+  .mobileGreeting{display:flex;gap:8px;align-items:flex-start;padding:0 0 14px;font-family:var(--serif);color:var(--tone);font-size:14px}
+  .mobileGreeting span:first-child{color:var(--green)}
+  .mobileGreeting .icon{vertical-align:-.15em}
+  nav{gap:6px}
+  nav button{letter-spacing:.025em;gap:6px}
+  .dayHead{padding:21px 0 14px}
+  .dateTitle{font-size:20px}
+  .dateNumber{font-size:36px}
+  .dayTools{gap:6px}
+  .dayTools .today{padding:4px 9px;font-size:12px}
+  #weatherButton{font-size:13px;gap:6px;margin:0;padding:3px}
+  .editor{padding:0 2px 22px}
+  .editorTools{margin:3px 0 10px}
+  .toolGroup{margin-right:0}
+  .editorTools .quiet{min-height:38px}
+  .checkIn{padding:11px 0;gap:5px}
+  .saveBar{padding-top:16px}
+  .sleepControls .iconButton{height:38px;width:38px}
+  .measure{gap:16px}
+  .moodTrack{margin-right:0}
+  .measureLabel{gap:6px}
+  .sleepControls,.timePair{gap:11px}
+  .view-home{--line:34px}
+  .listRow{gap:8px}
+  input,select,textarea{font-size:16px}
+}
+@media(max-width:620px){
+  :root{--nav:56px;--side:clamp(12px,4.25vw,23px);--cover:5px}
+  .book{width:100%;height:100vh;height:100dvh;border-radius:0;padding:max(5px,env(safe-area-inset-top)) 5px max(8px,env(safe-area-inset-bottom))}
+  .book::before{display:none}
+  .right{border-radius:7px}
+  .mobileBrand{height:clamp(49px,7.6dvh,70px)}
+  .mobileBrand .brand{font-size:18px;letter-spacing:.045em;gap:6px}
+  .mobileBrand .brand .icon{width:23px}
+  .mobileBrand .iconButton{width:33px;height:33px;margin:0 -4px 0 0}
+  .mobileScene{width:58%}
+  nav{gap:4px;margin:0 -4px}
+  nav button{font-size:13px;gap:5px;letter-spacing:0}
+  nav button .icon{width:17px;height:17px}
+  .dayHead{padding:14px 0 10px;flex-wrap:nowrap;gap:0}
+  .dayPicker{gap:2px;margin-left:-6px;flex:none}
+  .dayPicker .iconButton{width:29px;height:40px}
+  .dateTitle{font-size:16px;gap:2px;white-space:nowrap}
+  .dateTitle .dateNumber{font-size:30px}
+  .dateTitle svg{width:16px;margin:4px 0 0 3px}
+  .dateTitle .weekday{font-size:12px;margin:0 2px;letter-spacing:0}
+  .dayTools .today{display:none}
+  .dayTools{flex:0 1 auto;justify-content:flex-end}
+  #weatherButton{font-size:12px;gap:4px;max-width:100%;flex:0 1 auto;padding:3px 0}
+  #weatherButton .icon:first-child{width:18px}
+  .mobileGreeting{font-size:13px;gap:6px;line-height:1.7;padding-bottom:11px}
+  .view-home{--writing-size:16px;--line:32px}
+  .editor{padding:0 1px 17px}
+  .editorTools{margin:0 0 6px}
+  .editorTools .quiet{padding:2px 4px;gap:5px;min-height:38px}
+  .checkIn{padding:9px 0;gap:4px}
+  .measure{gap:7px;justify-content:space-between}
+  .measureLabel{font-size:13px;gap:5px;letter-spacing:0}
+  .measureLabel svg{width:17px}
+  .moodTrack{margin:0 -1px;flex:1}
+  .moodTrack span{width:min(30px,91%);font-size:13px}
+  .sleepControls{flex:1;justify-content:space-evenly;gap:4px}
+  .timePair{gap:10px;font-size:13px}
+  .timePair label{gap:4px}
+  .timePair select{font-size:16px;height:39px;width:49px}
+  .sleepControls .iconButton{width:35px;height:35px}
+  .sleepControls [data-cmd="sleep-clear"]{width:25px}
+  .wakeDay{display:none}
+  .saveBar{gap:5px;padding-top:14px}
+  .saveInfo{font-size:12px}
+  button.save{min-height:44px;min-width:109px;font-size:14px;padding:9px 13px;gap:6px}
+  button.more{width:34px}
+  .dialogHead{padding:13px 17px}
+  .dialogHead h2{font-size:18px}
+  .dialogBody{padding:18px}
+  .dialogBody,.stack,.rowLink{font-size:14px}
+  .fieldGrid{gap:10px}
+  .rowDate{min-width:0;font-size:13px}
+  .rowDate small{font-size:11px}
+  .rowText{font-size:13px}
+  .buttonRow{gap:8px}
+  .buttonRow button{font-size:13px;padding:8px 12px}
+  .dialogBody .monthMoves{gap:0}
+  #toast{font-size:13px}
+  .calendarModal .dateCell span{width:min(96%,34px)}
+}
+@media(max-width:380px){
+  :root{--side:12px}
+  nav button{font-size:12px;gap:4px}
+  nav button .icon{width:15px}
+  .dayPicker{margin-left:-5px;gap:0}
+  .dateTitle .dateNumber{font-size:26px}
+  .dateTitle .weekday{font-size:11px}
+  .dateTitle svg{width:14px;margin-left:2px}
+  .dayPicker .iconButton{width:25px}
+  .moodTrack span{font-size:12px}
+  .measure{gap:5px}
+  .timePair{gap:6px;font-size:12px}
+  .timePair select{width:44px;background-position:right 4px center;padding:0 14px 0 2px}
+  .sleepControls .iconButton{width:31px;height:31px}
+  .sleepControls [data-cmd="sleep-clear"]{width:21px}
+  .sleepControls{gap:3px}
+  .monthName span{font-size:14px}
+  .monthName{font-size:15px;gap:2px}
+  .monthMoves .iconButton{width:30px}
+  .monthMoves .today{font-size:12px;padding:4px 8px}
+  .fieldGrid label{font-size:12px}
+  .saveBar{gap:4px}
+}
+@media(max-width:860px) and (max-height:690px){
+  :root{--nav:46px}
+  .mobileBrand{height:45px}
+  .dayHead{padding:7px 0}
+  .mobileGreeting{padding-bottom:6px;font-size:12px}
+  .editorTools{margin:0}
+  .checkIn{padding:6px 0;gap:0}
+  .saveBar{padding-top:10px}
+  .editor{padding-bottom:10px}
+}
+@media(max-height:510px){
+  .mobileBrand,.mobileGreeting{display:none}
+  :root{--nav:45px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.conditions{display:flex;align-items:center;gap:9px}
+.conditions span+span{border-left:1px solid var(--edge);padding-left:9px}
+.mobileGreeting .textButton{margin-left:auto;min-height:0;padding:0;font-size:12px;white-space:nowrap}
+@media(max-width:620px){
+  .dateTitle .weekday{font-size:13px}
+  .weekday span{display:none}
+  .weekday::before{content:"("}
+  .weekday::after{content:")"}
+  .conditions{display:block;line-height:1.55}
+  .conditions span{display:block}
+  .conditions span+span{border:none;padding-left:0}
+  .mobileGreeting{align-items:center}
+}
+@media(max-width:355px){
+  .dateTitle .dateNumber{font-size:24px}
+  .dateTitle{gap:1px;font-size:14px}
+  .dateTitle .weekday{font-size:12px}
+  #weatherButton{gap:2px;letter-spacing:0}
+  #weatherButton .icon:last-child{display:none}
+  .moodRow .measureLabel svg{display:none}
+  .moodTrack{margin:0}
+}
+  </style>
+</head>
+<body>
+  <noscript>日々のノートを開くには、ブラウザの JavaScript を有効にしてください。</noscript>
+  <div id="book" class="book">
+    <div class="sheets">
+      <aside id="index" class="leaf index" aria-label="日記の索引">
+        <div class="scene" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 245" preserveAspectRatio="none" aria-hidden="true">
+  <title>湖と山並み</title>
+  <defs>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#c9dcd0"/><stop offset=".45" stop-color="#aacacc"/><stop offset="1" stop-color="#83adaa"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2=".1" y2="1">
+      <stop stop-color="#669794"/><stop offset="1" stop-color="#97bab1"/>
+    </linearGradient>
+    <linearGradient id="sunset" x2="0" y2="1">
+      <stop stop-color="#e59a57"/><stop offset="1" stop-color="#f7cf8a"/>
+    </linearGradient>
+    <linearGradient id="mist" x2="0" y2="1">
+      <stop stop-color="#f0bf83" stop-opacity="0"/><stop offset="1" stop-color="#ffe8bc"/>
+    </linearGradient>
+    <path id="pine" d="M0 1-1-15-11-12-9-15-14-14-7-21-10-20-5-26-13-22-11-26-15-24-6-34-11-32-7-37-12-35-5-45-9-42-3-53-7-50-3-61-5-59 0-79 5-58 3-60 7-50 4-52 10-41 5-44 13-34 8-36 11-32 6-33 16-24 12-25 14-22 6-25 11-19 8-20 16-13 11-14 12-11 1-15 1 1Z"/>
+    <path id="trees" d="M0 0V-9l3-11 2 4 4-8 4 5 4-12 4 14 5-22 4 13 3-2 2 9 6-11 3 8 4-13 4 10 4-4 2 5 5-15 4 14 2-1 3 10 5-17 4 15 4-6 5 6 4-9 5 5 2-5V0Z"/>
+    <g id="bird" fill="none" stroke="#3c5653" stroke-width="1.8" stroke-linecap="round">
+      <path d="M-11-4Q-5-4 0 1 4-5 11-6"/>
+    </g>
+    <path id="reed" d="M1 0Q0-15-6-30Q-1-21 2-10Q3-28 8-36Q4-21 4-10Q11-25 17-26Q5-13 4 0Z"/>
+    <g id="hut">
+      <path fill="#ffedcf" d="M0-17 12-31 24-17v17H0z"/>
+      <path fill="#d1a46a" d="M23-18h31v18H23z"/>
+      <path fill="#a85939" d="M-4-15 11-33h30l17 18H22L11-29-1-15Z"/>
+      <path fill="#70422c" d="M34-29v-9h5v13zM9-2v-11h6V0H9zM28-12h6v6h-6zm13 0h6v6h-6z"/>
+      <path stroke="#fff1bd" d="M31-12v6m13-6v6"/>
+    </g>
+  </defs>
+  <g id="landscape">
+    <path fill="url(#mist)" d="M0 0h600v148H0Z" opacity=".56"/>
+    <circle cx="387" cy="78" r="39" fill="url(#sunset)"/>
+    <g fill="#fff9ea">
+      <path d="M269 68q28-3 42-7 14-2 26 2l40 3zM420 57l20-4 25 3z"/>
+      <path d="M360 90h143l-50-5-27 2-17-1z"/>
+    </g>
+    <g fill="#d5dbcb">
+      <path d="M0 99 46 86 91 97 162 58 171 56 187 49 220 65 235 65 289 94 348 105 382 101 407 107 488 62 497 62 522 48 547 62 560 64 600 86V160H0Z"/>
+      <path d="M0 104 50 99 138 77 182 92 230 78 252 82 311 105 348 95 372 98 401 104 484 86 600 104V161H0Z" fill="#b1c8be"/>
+      <path d="M115 85 163 58 178 55 187 49 215 62 220 65 234 65 254 77 222 70 202 64 209 71 176 58 148 71 156 64Z" fill="#fffaf2"/>
+      <path d="M487 63 499 60 522 48 549 63 564 65 580 77 542 64 520 57 525 62 514 58 482 71Z" fill="#faf6e7"/>
+    </g>
+    <path fill="url(#ridge)" d="M0 66Q50 87 85 87L110 91 164 105 204 107Q232 111 254 121L298 130 375 136H0ZM600 64Q561 77 536 87T492 95L439 110 405 124 376 128 355 135H600Z"/>
+    <path fill="#a3c1b3" d="M147 122Q212 121 242 117T301 125Q326 131 364 128T430 109Q459 104 535 118L483 139H133Z"/>
+    <g fill="#7fa39a">
+      <use href="#trees" transform="translate(172 136) scale(1 .38)"/>
+      <use href="#trees" transform="translate(242 136) scale(1 .3)"/>
+      <use href="#trees" transform="translate(338 136) scale(1 .24)"/>
+      <use href="#trees" transform="translate(425 136) scale(.8 .42)"/>
+    </g>
+    <path fill="url(#lake)" d="M0 135h600v110H0Z"/>
+    <g fill="none" stroke-linecap="round">
+      <path stroke="#eff0da" stroke-width="1.7" d="M121 139h179m14 1h89m-68 7h57m-120 1h31m-17 14h99m-96 7h33m-103 5h61m6 8h43m38 1h79m25-10h34m-222 23h54m-78-9h59m54 20h52m-26-57h45m-62 47h41"/>
+      <path stroke="#f4d593" stroke-width="2" d="M365 137h39m-29 5h34m-46 3h35m-27 10h29m-23 4h37m-49 7h28m-10 3h26m-33 9h15"/>
+    </g>
+    <path fill="#689388" d="M600 92 536 112 505 113 470 129 428 133 405 140H600Z"/>
+    <g fill="#588176">
+      <use href="#trees" transform="translate(466 136) scale(.78 .55)"/>
+      <use href="#trees" transform="translate(512 129) scale(1 .9)"/>
+    </g>
+    <path fill="#628c7a" d="M0 94 107 130 173 145 277 151 316 159 162 163 0 172Z"/>
+    <g fill="#4d796d">
+      <use href="#trees" transform="translate(-8 144) scale(1.2 1.45)"/>
+      <use href="#trees" transform="translate(98 149) scale(.98 .86)"/>
+      <use href="#trees" transform="translate(163 154) scale(.77 .52)"/>
+      <use href="#trees" transform="translate(218 155) scale(.56 .31)"/>
+    </g>
+    <path fill="#c8b46c" d="M0 134Q101 123 217 153L268 164H0Z"/>
+    <use href="#hut" transform="translate(156 151) scale(.86)"/>
+    <path d="M186 117Q183 111 189 107T190 93" stroke="#fff9ea" stroke-width="2" opacity=".85" fill="none"/>
+    <path fill="#91a16b" d="M0 150Q156 135 213 163L260 174 120 176 0 201Z"/>
+    <path fill="#36685c" d="M0 148Q86 143 126 162L180 169 240 181 166 185 0 191Z"/>
+    <path fill="#49756d" d="M600 153Q547 158 509 169L441 189 395 194Q507 203 600 193Z"/>
+    <g fill="#426c63">
+      <use href="#trees" transform="translate(508 175) scale(1 1.1)"/>
+      <use href="#trees" transform="translate(460 186) scale(.55 .54)"/>
+    </g>
+    <path fill="#e2bc79" d="M0 184 178 188 237 201 176 208 144 245H0ZM600 173 472 197 453 207 389 216 443 221 519 245H600Z"/>
+    <path fill="#729277" d="M0 176Q126 181 219 206T396 240L422 245H0ZM600 174 518 181 472 201 395 216 356 225 529 245H600Z"/>
+    <path fill="#366256" d="M0 171Q130 177 226 216T371 245H0ZM600 159Q562 194 472 209L347 242 317 245H600Z"/>
+    <g fill="#2b574f">
+      <use href="#pine" transform="translate(5 200) scale(1.66 1.95)"/>
+      <use href="#pine" transform="translate(42 189) scale(1.45 1.5)"/>
+      <use href="#pine" transform="translate(71 193) scale(.77 .85)"/>
+      <use href="#pine" transform="translate(101 197) scale(1.05 1.22)"/>
+      <use href="#pine" transform="translate(131 192) scale(.65 .72)"/>
+      <use href="#pine" transform="translate(548 206) scale(.91 1.04)"/>
+      <use href="#pine" transform="translate(586 204) scale(1.38 1.62)"/>
+      <use href="#pine" transform="translate(507 218) scale(.82 .83)"/>
+      <use href="#pine" transform="translate(487 225) scale(.61 .56)"/>
+      <path d="M0 185Q94 171 266 238L405 245H0ZM600 175Q571 203 476 219L394 245H600Z"/>
+    </g>
+    <g fill="#1c4944">
+      <use href="#pine" transform="translate(25 226) scale(1.4 1.57)"/>
+      <use href="#pine" transform="translate(68 248) scale(1.75 1.43)"/>
+      <use href="#pine" transform="translate(125 247) scale(.86 1)"/>
+      <use href="#pine" transform="translate(155 243) scale(.8 .68)"/>
+      <use href="#pine" transform="translate(570 256) scale(1.44 1.91)"/>
+      <use href="#pine" transform="translate(532 251) scale(1.2 1.14)"/>
+      <path d="M0 185Q76 196 142 222T303 245H0ZM600 198 484 225 420 245H600Z"/>
+    </g>
+    <g fill="#b9a258">
+      <use href="#reed" transform="translate(101 248) scale(1 1.2)"/>
+      <use href="#reed" transform="translate(118 251) scale(.75 1)"/>
+      <use href="#reed" transform="translate(181 246) scale(.8 .63)"/>
+      <use href="#reed" transform="translate(196 246) scale(.63 .48)"/>
+      <use href="#reed" transform="translate(452 248) scale(.72 .67)"/>
+      <use href="#reed" transform="translate(466 246) scale(.57 .54)"/>
+    </g>
+    <use href="#bird" transform="translate(275 43) rotate(9) scale(.87)"/>
+    <use href="#bird" transform="translate(308 26) rotate(-6) scale(.65)"/>
+    <use href="#bird" transform="translate(249 26) rotate(8) scale(.57)"/>
+  </g>
+</svg></div>
+        <div class="indexContent">
+          <div class="identity">
+            <div class="brand"><span data-icon="brand"></span>日々のノート</div>
+            <button class="quiet searchButton" data-cmd="search" aria-label="日記を検索"><span data-icon="search"></span><span>検索</span></button>
+          </div>
+          <div id="month"></div>
+          <div class="greeting">
+            <div><span data-icon="feather"></span>ノートからひとこと
+              <button class="iconButton" data-cmd="greeting" aria-label="別のひとこと" title="別のひとこと"><span data-icon="refresh"></span></button>
+            </div>
+            <p id="prompt"></p>
+          </div>
+        </div>
+      </aside>
+      <div class="binding" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <section class="leaf right">
+        <div class="mobileBrand">
+          <div class="brand"><span data-icon="brand"></span>日々のノート</div>
+          <svg class="mobileScene" aria-hidden="true" viewBox="151 21 448 137" preserveAspectRatio="xMidYMid slice"><use href="#landscape"/></svg>
+          <button class="iconButton" data-cmd="search" aria-label="日記を検索"><span data-icon="search"></span></button>
+        </div>
+        <nav id="nav" aria-label="手帳のページ">
+          <button data-tab="home" aria-current="page"><span data-icon="book"></span>ホーム</button>
+          <button data-tab="review"><span data-icon="chart"></span>振り返る</button>
+          <button data-tab="mentor"><span data-icon="mentor"></span>メンター</button>
+          <button data-tab="settings"><span data-icon="settings"></span>設定</button>
+        </nav>
+        <main id="main" tabindex="-1"><p>手帳を開いています…</p></main>
+      </section>
+    </div>
+  </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="notice" class="sr" role="status" aria-live="polite"></div>
+  <script>
+  (() => {
+  "use strict";
+// 線画はすべてこのファイルに収録。外部フォントや通信を必要としない。
+const glyphs = {
+  brand: '<path d="M2 5.5C6 4.5 9 5.4 12 7.8c3-2.4 6-3.3 10-2.3v14c-4-1-7-.5-10 1.5-3-2-6-2.5-10-1.5z" fill="#e1eee2"/><path d="M12 8v13M5.2 9.5q2-.1 3.8 1M5.2 13.4q2-.1 3.8 1"/><path d="M15.5 2v11l2-1.8 2 1.8V2Z" fill="#cc7549" stroke="#b96738" stroke-width="1"/>',
+  book: '<path d="M2.5 4.5q4.9-1.5 9.5 1.5 4.6-3 9.5-1.5v15q-5-1.5-9.5 1-4.5-2.5-9.5-1zM12 6v14"/>',
+  chart: '<path d="M3 4v16h18M6.5 14.5l4-5 4 2 6-7"/><circle cx="10.5" cy="9.5" r="1" fill="currentColor"/><circle cx="14.5" cy="11.5" r="1" fill="currentColor"/>',
+  mentor: '<path d="M21 11.5C21 16.5 17.1 20 12 20a12 12 0 0 1-4-.7L3 21l1.4-4.8A8 8 0 0 1 3 11.5C3 6.7 7 3 12 3c5.2 0 9 3.7 9 8.5Z"/><path d="M8.5 11.5h.1m3.4 0h.1m3.4 0h.1" stroke-width="2.5"/>',
+  settings: '<path d="m10 2-.5 2.4-2.1 1.2-2.4-.7L3 8.3 4.8 10v3.7L3 15.6 5 19l2.5-.7 2 1.2.5 2.5h4l.5-2.5 2.1-1.2 2.4.7 2-3.4-1.8-1.9V10L21 8.3 19 5l-2.4.6-2.1-1.2L14 2Z"/><circle cx="12" cy="12" r="3.4"/>',
+  left: '<path d="m14.5 5.5-6.2 6.5 6.2 6.5"/>',
+  right: '<path d="m9.5 5.5 6.2 6.5-6.2 6.5"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  search: '<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
+  refresh: '<path d="M20 10a8 8 0 0 0-14-4l-2 3m0-5v5h5M4 14a8 8 0 0 0 14 4l2-3m0 5v-5h-5"/>',
+  feather: '<path d="M5.5 17.5 6.2 11 14 3.4C18-1 24.2 5.2 20.2 9.3L17 12.5h-4l2 2-3.5 3.4zM3 21 15.3 8.6"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M7 14h.1m4 0h.1m4 0h.1M7 17h.1m4 0h.1"/>',
+  sun: '<circle cx="12" cy="12" r="4.5" fill="#f4cd80"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+  cloud: '<path d="M7.3 19H6a4.5 4.5 0 1 1 .6-9 6.1 6.1 0 0 1 11.7 1A4 4 0 1 1 18 19H7.3Z"/>',
+  partly: '<path d="M4.6 12.3a4.8 4.8 0 1 1 8.7-3.9" stroke="#bd772a" fill="#f5ce7a"/><path d="M8.7 1v1.6M2.4 4.3l1.1 1M1 10h1.5m12-5.9-1.1 1.1" stroke="#bd772a"/><path d="M10 20H7.5a3.8 3.8 0 1 1 .4-7.6 5.3 5.3 0 0 1 10.3 1.2A3.3 3.3 0 1 1 18 20Z" fill="var(--paper)"/>',
+  rain: '<path d="M6 15a3.7 3.7 0 1 1 .7-7.2 5.6 5.6 0 0 1 10.8.7A3.3 3.3 0 1 1 18 15Zm2 3-1 3m6-3-1 3m6-3-1 3"/>',
+  smile: '<circle cx="12" cy="12" r="9.3"/><path d="M8.5 9.5v1m7-1v1M8 14a4.8 4.8 0 0 0 8 0"/>',
+  moon: '<path d="M20.7 14a9.2 9.2 0 1 1-11-11A8.8 8.8 0 0 0 20.7 14Z"/><path d="M17 2.5v6M14 5.5h6"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  check: '<path d="m4 12 5 5L20 6" stroke-width="2.2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  expand: '<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
+  shrink: '<path d="M9 4v5H4m16 0h-5V4M4 15h5v5m6 0v-5h5"/>',
+  pencil: '<path d="m4 15-1 6 6-1L21 8a2 2 0 0 0 0-3l-2-2a2 2 0 0 0-3 0ZM14 5l5 5M4 15l5 5"/>',
+  sparkles: '<path d="M10 4c0 5 3 8 7 8-4 0-7 3-7 8 0-5-3-8-7-8 4 0 7-3 7-8Zm9-2v5m-2.5-2.5h5M18 17v4m-2-2h4"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+  upload: '<path d="M12 15V3M7 8l5-5 5 5M4 15v5h16v-5"/>',
+  pressure: '<path d="M4 18a10 10 0 1 1 16 0Zm8-4 5-6M6 10l1 1M11 6l.3 1"/><circle cx="12" cy="14" r="1.2"/>',
+  move: '<path d="M4 12h16m-6-6 6 6-6 6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/>',
+  bookmark: '<path d="M5 4q0-1 1.5-1h11Q19 3 19 4v17l-7-5-7 5Z"/>',
+  trash: '<path d="M4 6h16m-14 0 1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7"/>',
+};
+function icon(name, size = 19) {
+  return `<svg class="icon" aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${glyphs[name] || ""}</svg>`;
+}
+for (const el of document.querySelectorAll("[data-icon]")) {
+  el.outerHTML = icon(el.dataset.icon, el.dataset.icon === "brand" ? 29 : 19);
+}
+
+const $ = (sel, node = document) => node.querySelector(sel);
+const $$ = (sel, node = document) => [...node.querySelectorAll(sel)];
+const main = $("#main");
+const modal = $("#modal");
+const server = document.documentElement.dataset.mode === "server";
+const commands = Object.create(null);
+const pad = n => String(n).padStart(2, "0");
+const esc = value => String(value ?? "").replace(/[&<>"']/g, x => (
+  {"&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"}[x]
+));
+const jpWeek = "日月火水木金土";
+const tokyo = () => new Date(Date.now() + 9 * 3600000).toISOString();
+const today = () => tokyo().slice(0, 10);
+const clock = () => tokyo().slice(11, 16);
+const asDate = day => new Date(day + "T12:00:00Z");
+const dateOf = date => date.toISOString().slice(0, 10);
+function shift(day, n) {
+  const date = asDate(day);
+  date.setUTCDate(date.getUTCDate() + n);
+  return dateOf(date);
+}
+function moveMonth(day, n) {
+  const date = asDate(day.slice(0, 7) + "-01");
+  date.setUTCMonth(date.getUTCMonth() + n);
+  return dateOf(date);
+}
+function validDay(day) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && !isNaN(asDate(day)) && dateOf(asDate(day)) === day;
+}
+const weekday = day => jpWeek[asDate(day).getUTCDay()];
+const dayText = day => `${+day.slice(5,7)}月${+day.slice(8)}日`;
+const fullDay = day => `${day.slice(0,4)}年${dayText(day)}（${weekday(day)}）`;
+const shortDay = day => `${+day.slice(5,7)}/${+day.slice(8)}`;
+const sleepText = n => n == null ? "—" : `${Math.floor(n/60)}時間${n%60 ? pad(n%60) + "分" : ""}`;
+const chars = s => [...s].length;
+const trimText = (s, max = 64) => {
+  const str = String(s || "").trim().replace(/\s+/g, " ");
+  return chars(str) > max ? [...str].slice(0, max).join("") + "…" : str;
+};
+const earliestDay = "0001-01-01";
+const state = {
+  tab: "home", day: today(), month: today().slice(0, 7) + "-01",
+  records: new Map(), drafts: new Map(), busy: new Set(), errors: new Map(),
+  services: {gemini: false, weather: false}, loaded: false, loadError: "",
+  days: 30, metric: "sleep", end: today(), chosen: new Set(), question: "",
+  answer: null, sourceKey: "", asking: false, requestId: 0, greeting: "",
+  returnTo: null, extended: false, search: "", preferences: {}, profile: null,
+};
+function actions(object) {
+  Object.assign(commands, object);
+}
+const datedButton = (day, body, cls = "", attrs = "") =>
+  `<button type="button" class="${cls}" data-cmd="open-day" data-day="${day}" ${attrs}>${body}</button>`;
+function iconButton(command, symbol, label, extra = "") {
+  return `<button type="button" class="iconButton" data-cmd="${command}" title="${esc(label)}" aria-label="${esc(label)}" ${extra}>${icon(symbol)}</button>`;
+}
+function options(items, selected) {
+  return items.map(([value, label]) =>
+    `<option value="${esc(value)}"${String(value) === String(selected) ? " selected" : ""}>${esc(label)}</option>`
+  ).join("");
+}
+let clearToast;
+function toast(message, duration = 2800) {
+  const el = $("#toast");
+  clearTimeout(clearToast);
+  el.textContent = message;
+  el.classList.add("on");
+  clearToast = setTimeout(() => el.classList.remove("on"), duration);
+}
+function announce(message) {
+  $("#notice").textContent = message;
+}
+function openModal(title, content, type = "", focus = "") {
+  modal.className = type;
+  modal.innerHTML = `<div class="dialogHead"><h2 id="modalTitle">${esc(title)}</h2>${iconButton("close", "close", "閉じる")}</div>
+    <div class="dialogBody">${content}</div>`;
+  if (!modal.open) modal.showModal();
+  $(".dialogBody", modal).scrollTop = 0;
+  if (focus) $(focus, modal)?.focus({preventScroll:true});
+}
+function closeModal() {
+  if (modal.open) modal.close();
+}
+function modalError(message) {
+  const el = $(".dialogError", modal);
+  if (el) {
+    el.textContent = message;
+    el.scrollIntoView({block:"nearest"});
+  } else toast(message);
+}
+function showDay(day, origin = null) {
+  if (!validDay(day) || day > today() || day < earliestDay) return;
+  const leaving = state.tab;
+  closeModal();
+  state.returnTo = origin || (["review","mentor"].includes(leaving) ? {tab:leaving, scroll:main.scrollTop} : null);
+  state.day = day;
+  state.month = day.slice(0,7) + "-01";
+  goTab("home");
+  announce(fullDay(day) + "の日記");
+}
+function goTab(tab) {
+  if (!["home","review","mentor","settings"].includes(tab)) return;
+  if (tab === "home" && state.tab !== "home") greet();
+  if (tab !== "home") state.returnTo = null;
+  if (state.extended) focusWriting(false);
+  closeModal();
+  state.tab = tab;
+  render();
+}
+actions({
+  close: closeModal,
+  "open-day": el => showDay(el.dataset.day),
+  "return": () => {
+    const back = state.returnTo;
+    if (!back) return;
+    goTab(back.tab);
+    main.scrollTop = back.scroll;
+  },
+});
+
+// 保存済みページと下書きは別々のキーに置く。サーバー版の保存先は同一オリジンのみ。
+const storePrefix = "hibi.techo.v1:" + (server ? "server" : "local") + ":";
+const keyFor = (kind, day = "") => storePrefix + kind + ":" + day;
+const readKey = key => JSON.parse(localStorage.getItem(key) || "null");
+const writeKey = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const revision = rec => rec?.updated_at ?? null;
+const emptyPage = () => ({
+  diary_text: "", self_mood: null, sleep_minutes: null, weather: null, pressure_hpa: null,
+  pressure_time: null, pressure_source: null, pressure_site: null, location_name: null,
+});
+const fields = Object.keys(emptyPage());
+const editorFields = source => Object.fromEntries(fields.map(k => [k, source?.[k] ?? (k === "diary_text" ? "" : null)]));
+const samePage = (a,b) => fields.every(k => a[k] === b[k]);
+const hasPage = p => Boolean(p.diary_text.trim() || p.self_mood != null || p.sleep_minutes != null || p.weather || p.pressure_hpa != null);
+const editable = day => state.drafts.get(day)?.page ?? editorFields(state.records.get(day));
+const contentOf = record => record.diary_text || [
+  record.self_mood && "気分 " + record.self_mood, record.sleep_minutes != null && "睡眠 " + sleepText(record.sleep_minutes),
+  record.weather, record.pressure_hpa != null && record.pressure_hpa + " hPa",
+].filter(Boolean).join("  ·  ") || "本文なし";
+const sortedEntries = () => [...state.records.values()].sort((a,b) => b.entry_date.localeCompare(a.entry_date));
+const asRecord = row => ({...row, sleep_minutes: row.sleep_hours == null ? null : Math.round(row.sleep_hours*60)});
+let volatileStorage = false;
+const unsynced = new Set();
+function localData() {
+  const records = new Map(), drafts = new Map();
+  let unreadable = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (!key?.startsWith(storePrefix)) continue;
+      const day = key.slice(-10);
+      if (!validDay(day)) continue;
+      try {
+        if (key === keyFor("draft",day)) {
+          const draft = readKey(key);
+          if (typeof draft?.page?.diary_text !== "string") throw Error();
+          drafts.set(day, draft);
+        } else if (!server && key === keyFor("entry",day)) {
+          const record = readKey(key);
+          if (record?.entry_date !== day || typeof record.diary_text !== "string") throw Error();
+          records.set(day, record);
+        }
+      } catch { unreadable++; }
+    }
+    state.preferences = readKey(keyFor("prefs")) || {};
+  } catch { volatileStorage = true; }
+  state.drafts = drafts;
+  if (!server) state.records = records;
+  if (unreadable) toast("一部の保存データを読み込めませんでした。該当日の上書きは保留します。", 6000);
+}
+async function api(path, method = "GET", data = null) {
+  if (!server) throw Error("単体版では外部連携を利用できません。");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), path.includes("mentor") || path.includes("analysis") ? 40000 : 10500);
+  try {
+    const response = await fetch(path, {
+      method, cache: "no-store", signal: controller.signal,
+      headers: data ? {"Content-Type":"application/json"} : {},
+      body: data ? JSON.stringify(data) : undefined,
+    });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      const error = Error(typeof payload.detail === "string" ? payload.detail :
+        response.status === 422 ? "入力した値と日付を確認してください。" : "サーバーに接続できませんでした。");
+      error.status = response.status;
+      throw error;
+    }
+    return response.status === 204 ? null : await response.json();
+  } catch (error) {
+    if (error.status) throw error;
+    throw Error("通信できませんでした。接続を確認し、もう一度お試しください。");
+  } finally { clearTimeout(timer); }
+}
+async function loadData() {
+  if (!state.loaded) localData();
+  state.loadError = "";
+  if (server) {
+    try {
+      const [rows, flags, profile] = await Promise.all([
+        api("/entries"), api("/notebook/services"), api("/settings"),
+      ]);
+      state.services = flags;
+      state.profile = profile;
+      state.records = new Map(rows.map(row => [row.entry_date, asRecord(row)]));
+    } catch (error) {
+      state.loadError = error.message;
+    }
+  }
+  state.loaded = true;
+  for (const [day, draft] of state.drafts) {
+    if (state.records.has(day) && samePage(draft.page, state.records.get(day))) removeDraft(day);
+  }
+  try {
+    const last = sessionStorage.getItem(keyFor("last"));
+    if (last && validDay(last) && last <= today() && (state.drafts.has(last) ||
+        performance.getEntriesByType("navigation")[0]?.type === "reload")) {
+      state.day = last;
+      state.month = last.slice(0,7) + "-01";
+    }
+  } catch {}
+  render();
+}
+function persistDraft(day) {
+  try {
+    if (state.drafts.has(day)) writeKey(keyFor("draft",day), state.drafts.get(day));
+    else localStorage.removeItem(keyFor("draft",day));
+    unsynced.delete(day);
+  } catch {
+    unsynced.add(day);
+    volatileStorage = true;
+  }
+}
+function removeDraft(day) {
+  state.drafts.delete(day);
+  persistDraft(day);
+}
+function editPage(day, patch) {
+  const existed = state.drafts.has(day);
+  const saved = state.records.get(day);
+  const draft = state.drafts.get(day) ?? {page: editorFields(saved), base: revision(saved)};
+  draft.page = {...draft.page, ...patch};
+  if (samePage(draft.page, editorFields(saved)) && !state.busy.has(day)) state.drafts.delete(day);
+  else state.drafts.set(day, draft);
+  persistDraft(day);
+  state.errors.delete(day);
+  if (existed !== state.drafts.has(day)) renderCalendar();
+  if (state.day === day && state.tab === "home") updateStatus();
+}
+function saveLocal(day, page, base) {
+  const recordKey = keyFor("entry",day);
+  const current = readKey(recordKey);
+  if (revision(current) !== base) {
+    const error = Error("別の画面で記録が変わりました。");
+    error.status = 409;
+    throw error;
+  }
+  const now = tokyo().slice(0,23);
+  const next = {...(current || {}), ...page, entry_date:day, id:day, created_at:current?.created_at || now, updated_at:now};
+  if (page.diary_text !== current?.diary_text) {
+    next.keywords = [];
+    next.ai_summary = null;
+  }
+  writeKey(recordKey, next);
+  return next;
+}
+async function latestPage(day) {
+  if (!server) return readKey(keyFor("entry",day));
+  const rows = await api(`/entries?start_date=${day}&end_date=${day}`);
+  return rows.length ? asRecord(rows[0]) : null;
+}
+function useRecord(day, record) {
+  if (record) state.records.set(day, record);
+  else state.records.delete(day);
+  // 選択した記録の変更後、以前の回答を新しい本文と結び付けない。
+  if (state.chosen.has(day)) clearAnswer();
+}
+async function saveCurrent() {
+  const day = state.day;
+  if (state.busy.has(day) || state.tab !== "home") return;
+  if (state.loadError) return toast("記録の読み込みに失敗したため保存を保留しました。");
+  const draft = state.drafts.get(day);
+  if (!draft) return toast(state.records.has(day) ? "変更はありません。" : "本文・気分・睡眠・天気のどれかを記録できます。");
+  if (!hasPage(draft.page)) return toast("全て消す場合は、日付のメニューから記録を削除できます。");
+  const page = {...draft.page};
+  const base = draft.base;
+  state.busy.add(day);
+  state.errors.delete(day);
+  updateStatus();
+  try {
+    let next;
+    try {
+      next = server
+        ? asRecord(await api("/notebook/pages/" + day, "PUT", {...page, expected_updated_at:base}))
+        : saveLocal(day, page, base);
+    } catch (error) {
+      if (error.status !== 409) throw error;
+      const current = await latestPage(day);
+      useRecord(day, current);
+      if (current && samePage(page, current)) next = current;
+      else {
+        state.errors.set(day, "別の画面で更新されています。");
+        if (state.tab === "home" && state.day === day && !modal.open) showConflict(day);
+        return;
+      }
+    }
+    useRecord(day, next);
+    const latest = state.drafts.get(day);
+    if (latest && samePage(latest.page, page)) removeDraft(day);
+    else if (latest) {
+      latest.base = next.updated_at;
+      persistDraft(day);
+    }
+    announce(dayText(day) + "の記録を保存しました。");
+    if (state.tab !== "home" || state.day !== day) toast(dayText(day) + "を保存しました。");
+  } catch (error) {
+    state.errors.set(day, error.status === 422 ? error.message : "保存できませんでした。入力は残っています。");
+    if (day !== state.day || state.tab !== "home") toast(dayText(day) + "の保存に失敗しました。下書きを確認してください。");
+  } finally {
+    state.busy.delete(day);
+    renderCalendar();
+    if (state.tab === "home" && state.day === day) updateStatus();
+    if (state.tab === "review") renderReview();
+    if (state.tab === "mentor") renderMentor();
+  }
+}
+function showConflict(day) {
+  const latest = state.records.get(day), draft = state.drafts.get(day);
+  if (!draft) return;
+  const compare = p => p ? `<div class="extract">${esc(p.diary_text || "（本文なし）")}</div>
+    <p class="muted">気分 ${p.self_mood ?? "—"}　睡眠 ${sleepText(p.sleep_minutes)}　${esc(p.weather)} ${p.pressure_hpa != null ? p.pressure_hpa + " hPa" : ""}</p>` : "<p>記録なし</p>";
+  openModal(dayText(day) + "の変更を確認", `<p>別の画面で更新されました。残したい内容を確認してください。</p>
+    <h3>新しい保存内容</h3>${compare(latest)}
+    <h3>この画面の下書き</h3>${compare(draft.page)}
+    <div class="buttonRow"><button class="secondary" data-cmd="use-current">下書きを破棄</button>
+    <button class="primary" data-cmd="keep-draft">下書きで上書き</button></div>`);
+}
+actions({
+  save: saveCurrent,
+  "retry-load": loadData,
+  "conflict": () => showConflict(state.day),
+  "keep-draft": () => {
+    const draft = state.drafts.get(state.day);
+    if (!draft) return;
+    draft.base = revision(state.records.get(state.day));
+    persistDraft(state.day);
+    closeModal();
+    return saveCurrent();
+  },
+  "use-current": () => {
+    removeDraft(state.day);
+    state.errors.delete(state.day);
+    closeModal();
+    render();
+  },
+});
+
+// ホームを開き直したときだけ、時間帯に合わせて前回以外の一言を選ぶ。
+const generalPrompts = [
+  "今日の調子はどう？", "今日、印象に残ったことはあった？", "ひとことで言うと、どんな一日？",
+  "おかえり。今日もこのページで会えたね。", "ひと息つける場所があると、ちょっといいね。",
+  "何も書かずに、ページを眺めるだけの日もある。", "今の気分にタイトルを付けるなら？",
+  "ひとことだけの日も、ちゃんと一日分。", "誰かとの会話で、心に残った言葉はある？",
+  "急がなくていいよ。ここは自分のペースで。", "覚えておきたいことが一つあるなら、何だろう？",
+  "また来たね。少しのんびりしていって。"
+];
+const timelyPrompts = [
+  ["おはよう。起きたとき、どんな感じだった？", "今日はどんなふうに過ごしたい？",
+   "おはよう。まだ一日は始まったばかり。", "今朝、最初に頭に浮かんだことは何だった？"],
+  ["ひと息つけた？　ここまでのことを少し残していく？", "今日の前半、思ったよりうまくいったことはあった？",
+   "おつかれさま。ここでちょっと休憩。", "さっきの出来事、忘れないうちに書いておく？"],
+  ["おつかれさま。今日を一場面だけ残すなら、どこ？", "朝の自分と比べて、今はどんな感じ？",
+   "おかえり。今日も一日、おつかれさま。", "夜のノートは、いつもより少し静か。"]
+];
+function greet() {
+  const h = +clock().slice(0,2);
+  let last = state.greeting;
+  try { last ||= localStorage.getItem(keyFor("greeting")); } catch {}
+  const lines = [...generalPrompts, ...timelyPrompts[h >= 5 && h < 11 ? 0 : h >= 11 && h < 18 ? 1 : 2]];
+  const isQuestion = Math.random() >= 0.4;
+  const pool = lines.filter(x => x !== last && x.endsWith("？") === isQuestion);
+  state.greeting = pool[Math.floor(Math.random()*pool.length)];
+  try { localStorage.setItem(keyFor("greeting"), state.greeting); } catch {}
+  $("#prompt").textContent = state.greeting;
+  if ($("#mobilePrompt")) $("#mobilePrompt").textContent = state.greeting;
+}
+function calendarHTML() {
+  const first = state.month, now = today();
+  const offset = (asDate(first).getUTCDay() + 6) % 7;
+  const start = shift(first, -offset);
+  const next = moveMonth(first,1);
+  const total = offset + +shift(next,-1).slice(8);
+  const days = Math.max(35, Math.ceil(total/7)*7);
+  let html = `<div class="calendarHead">
+    <button class="monthName" data-cmd="pick-month" aria-label="年月を選ぶ">
+      <span>${first.slice(0,4)}年</span> <b>${+first.slice(5,7)}</b>月${icon("down", 15)}
+    </button>
+    <div class="monthMoves">
+      ${iconButton("prev-month","left","前の月",first <= earliestDay ? "disabled" : "")}
+      <button class="today" data-cmd="today">今日</button>
+      ${iconButton("next-month","right","次の月",next > now ? "disabled" : "")}
+    </div>
+  </div>
+  <div class="calendar" role="group" aria-label="${first.slice(0,4)}年${+first.slice(5,7)}月">
+    ${[..."月火水木金土日"].map(w => `<span class="week">${w}</span>`).join("")}`;
+  for (let i=0; i<days; i++) {
+    const day = shift(start,i);
+    const selected = state.day === day, other = day < first || day >= next;
+    const saved = state.records.has(day), draft = state.drafts.has(day);
+    const label = [fullDay(day), day === now ? "今日" : "", saved ? "記録あり" : "", draft ? "下書きあり" : ""].filter(Boolean).join("、");
+    html += datedButton(day, `<span>${+day.slice(8)}</span>`,
+      `dateCell${other ? " outside" : ""}${saved ? " recorded" : ""}${draft ? " drafted" : ""}${selected ? " picked" : ""}`,
+      `aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${selected}" ${day === now ? 'aria-current="date"' : ""} ${day>now || day<earliestDay ? "disabled" : ""}`);
+  }
+  const draftCount = state.drafts.size;
+  return html + `</div><div class="legend">
+    <span class="savedDot">記録あり</span>
+    <button class="draftDot" data-cmd="drafts" ${draftCount ? "" : "disabled"}>下書き${draftCount ? " " + draftCount + "件" : ""}</button>
+  </div>`;
+}
+function renderCalendar() {
+  const html = calendarHTML();
+  $("#month").innerHTML = html;
+  if (modal.open && $("#modalCalendar")) $("#modalCalendar").innerHTML = html;
+}
+function calendarModal() {
+  openModal("日付を選ぶ", `<div id="modalCalendar">${calendarHTML()}</div>
+    <button class="rowLink" data-cmd="search">${icon("search")}日記を検索する${icon("right",16)}</button>`, "calendarModal");
+}
+function jumpMonth() {
+  const now = today();
+  openModal("年月を選ぶ", `<form id="monthForm" class="stack">
+    <label>年月<input type="month" name="date" value="${state.month.slice(0,7)}" max="${now.slice(0,7)}" min="0001-01" required></label>
+    <button class="primary">この月を開く</button></form>`, "smallDialog", "input");
+  $("#monthForm").onsubmit = event => {
+    event.preventDefault();
+    const target = event.target.elements.date.value + "-01";
+    if (validDay(target) && target <= now && target >= earliestDay) {
+      state.month = target;
+      renderCalendar();
+      calendarModal();
+    }
+  };
+}
+function listRow(day, page, sub = "", draft = false) {
+  const text = trimText(contentOf(page),100);
+  return datedButton(day, `<span class="rowDate">${dayText(day)}<small>（${weekday(day)}）</small></span>
+    <span class="rowText">${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+    ${draft ? '<small class="draftTag">下書き</small>' : ""}${icon("right",16)}`, "listRow",
+    `title="${fullDay(day)}を開く"`);
+}
+function searchModal(draftsOnly = false) {
+  openModal(draftsOnly ? "下書き" : "日記を検索", `<label class="searchField">${icon("search")}<input id="query" type="search" aria-label="日記の検索語" placeholder="言葉や日付で検索" autocomplete="off" value="${esc(state.search)}"></label>
+    <div class="searchLabels"><span id="hitCount" role="status"></span><button class="textButton" data-cmd="${draftsOnly ? "search" : "drafts"}">${draftsOnly ? "すべての記録" : "下書きのみ"}</button></div>
+    <div id="results"></div>`, "searchModal", "#query");
+  const query = $("#query");
+  function refresh() {
+    const norm = str => str.toLocaleLowerCase().normalize("NFKC");
+    const term = norm(query.value.trim());
+    state.search = query.value;
+    const dates = [...new Set([...(draftsOnly ? [] : state.records.keys()), ...state.drafts.keys()])].sort().reverse();
+    const matches = dates.filter(day => norm([day, fullDay(day), shortDay(day), contentOf(editable(day)), editable(day).weather || "",
+      state.records.get(day)?.diary_text || "", state.records.get(day)?.ai_summary || ""].join(" ")).includes(term));
+    $("#hitCount").textContent = (term ? "検索結果" : "最近の記録") + "　" + matches.length + "件";
+    $("#results").innerHTML = matches.map(day => listRow(day,editable(day),day.slice(0,4) + "年",state.drafts.has(day))).join("") ||
+      `<p class="blank">${term ? "一致する記録はありません。" : draftsOnly ? "下書きはありません。" : "日記や睡眠を記録すると、ここから探せます。"}</p>`;
+  }
+  query.oninput = refresh;
+  refresh();
+}
+actions({
+  greeting: greet, calendar: calendarModal, "pick-month": jumpMonth,
+  search: () => { state.search = ""; searchModal(); },
+  drafts: () => { state.search = ""; searchModal(true); },
+  "prev-month": () => { state.month = moveMonth(state.month,-1); renderCalendar(); },
+  "next-month": () => { state.month = moveMonth(state.month,1); renderCalendar(); },
+  today: () => showDay(today()),
+  "prev-day": () => showDay(shift(state.day,-1)),
+  "next-day": () => showDay(shift(state.day,1)),
+});
+
+function weatherLabel(page) {
+  const kind = page.weather || "";
+  const symbol = /雨|雪/.test(kind) ? "rain" : /曇|くもり|雲/.test(kind) ? "cloud" : /晴|快晴/.test(kind) ? "sun" : "partly";
+  const values = [kind, page.pressure_hpa == null ? null : page.pressure_hpa + " hPa"].filter(Boolean);
+  const labels = values.length ? values.map(s => `<span>${esc(s)}</span>`).join("") : "<span>天気・気圧</span>";
+  return `${icon(symbol,21)}<span class="conditions">${labels}</span>${icon(values.length ? "pencil" : "plus",15)}`;
+}
+function dayHeader() {
+  const day = state.day;
+  const isToday = day === today();
+  return `<div class="dayHead">
+    <div class="dayPicker">
+      ${iconButton("prev-day","left","前日",day <= earliestDay ? "disabled" : "")}
+      <h1><button data-cmd="calendar" class="dateTitle" aria-label="${fullDay(day)}、月カレンダーを開く">
+        <span class="dateNumber">${+day.slice(5,7)}</span>月<span class="dateNumber">${+day.slice(8)}</span>日
+        <span class="weekday">${weekday(day)}<span>曜日</span></span>${icon("calendar",19)}
+      </button></h1>
+      ${iconButton("next-day","right","翌日",isToday ? "disabled" : "")}
+    </div>
+    <div class="dayTools">
+      ${!isToday ? `<button class="today" data-cmd="today">今日</button>` : ""}
+      <button id="weatherButton" class="quiet" data-cmd="weather" aria-label="天気・気圧を記録">${weatherLabel(editable(day))}</button>
+    </div>
+  </div>`;
+}
+function checkInHTML() {
+  const hourOptions = Array.from({length:25}, (_,i) => [i,pad(i)]);
+  const minuteOptions = Array.from({length:60}, (_,i) => [i,pad(i)]);
+  return `<div class="checkIn">
+    <div class="measure moodRow" role="group" aria-label="気分を1から10で選択">
+      <span class="measureLabel">${icon("smile",20)}気分</span>
+      <div id="moodTrack" class="moodTrack">
+        ${Array.from({length:10}, (_, i) => `<button type="button" data-mood="${i+1}" aria-label="気分 ${i+1}" title="${i+1} / 10　同じ数字でもう一度押すと解除"><span>${i+1}</span></button>`).join("")}
+      </div>
+    </div>
+    <div class="measure sleepRow" role="group" aria-label="睡眠時間、起きた日の記録">
+      <span class="measureLabel">${icon("moon",20)}睡眠</span>
+      <div class="sleepControls">
+        ${iconButton("sleep-minus","minus","睡眠を15分減らす")}
+        <div class="timePair">
+          <label><select id="hours" aria-label="睡眠の時間"><option value="">—</option>${options(hourOptions,null)}</select>時間</label>
+          <label><select id="minutes" aria-label="睡眠の分"><option value="">—</option>${options(minuteOptions,null)}</select>分</label>
+        </div>
+        ${iconButton("sleep-plus","plus","睡眠を15分増やす")}
+        ${iconButton("sleep-clear","close","睡眠を空欄に戻す")}
+      </div>
+      <span class="wakeDay">起きた日で記録</span>
+    </div>
+  </div>`;
+}
+function renderHome() {
+  const day = state.day;
+  const page = editable(day);
+  const back = state.returnTo;
+  try { sessionStorage.setItem(keyFor("last"),day); } catch {}
+  main.innerHTML = `<article class="editor">
+    ${dayHeader()}
+    <div id="mobileGreeting" class="mobileGreeting"><span>${icon("feather",16)}</span><span id="mobilePrompt">${esc(day === today() ? state.greeting : fullDay(day) + "の記録")}</span>
+    ${day !== today() ? '<button class="textButton" data-cmd="today">今日に戻る</button>' : ""}</div>
+    <div class="writing">
+      <textarea id="diary" aria-label="${fullDay(day)}の本文" maxlength="200000" rows="6"
+        spellcheck="false" autocomplete="off" placeholder="${day === today() ? "今日のことを書く…" : "この日のことを書く…"}"></textarea>
+    </div>
+    <div class="editorTools">
+      <span id="count"></span>
+      <div class="toolGroup">
+        <button class="quiet" data-cmd="timestamp" title="カーソル位置に現在時刻を挿入">${icon("clock",16)}時刻を挿入</button>
+        <button class="quiet" data-cmd="focus" id="focusButton">${icon("expand",16)}集中</button>
+      </div>
+    </div>
+    ${checkInHTML()}
+    <div class="saveBar">
+      <div class="saveInfo">
+        <div id="saveStatus" role="status"></div>
+        <div id="saveError" role="alert"></div>
+        ${back ? `<button class="textButton back" data-cmd="return">${icon("left",14)}${back.tab==="mentor"?"メンター":"振り返り"}に戻る</button>` : ""}
+      </div>
+      <button class="quiet more" data-cmd="page-options" aria-label="この日のメニュー" title="この日のメニュー"><span>•••</span></button>
+      <button class="primary save" data-cmd="save" id="save">${icon("check")}保存する</button>
+    </div>
+  </article>`;
+  const input = $("#diary");
+  input.value = page.diary_text;
+  input.oninput = () => {
+    editPage(day, {diary_text:input.value});
+  };
+  bindMood();
+  for (const selector of ["#hours","#minutes"]) {
+    $(selector).onchange = event => {
+      const h = +$("#hours").value;
+      const m = +$("#minutes").value;
+      setSleep(event.target.value === "" ? null : h * 60 + m);
+    };
+  }
+  syncMeasures();
+  updateStatus();
+}
+function updateStatus() {
+  if (state.tab !== "home" || !$("#save")) return;
+  const day = state.day;
+  const input = $("#diary");
+  const draft = state.drafts.get(day);
+  const saved = state.records.get(day);
+  const pending = state.busy.has(day);
+  const conflict = draft && revision(saved) !== draft.base;
+  const button = $("#save");
+  const stamp = day === today() ? "今日" : (day.slice(0,4) !== today().slice(0,4) ? day.slice(0,4) + "年" : "") + dayText(day);
+  $("#count").textContent = chars(input.value) + " 文字";
+  button.disabled = pending || Boolean(state.loadError);
+  button.innerHTML = pending ? "保存中…" : `${icon("check",18)}${saved && draft ? "更新する" : "保存する"}`;
+  $("#saveStatus").innerHTML = draft
+    ? `<span class="dirty">${esc(stamp)} ・ ${unsynced.has(day) ? "下書き未保存" : "下書き保存済み"}</span>`
+    : saved ? `<span class="done">${icon("check",15)}${esc(stamp)} ・ 保存済み ${esc((saved.updated_at || "").slice(11,16))}</span>`
+    : `<span class="unsaved">${icon("bookmark",15)}${esc(stamp)}の記録</span>`;
+  let msg = state.errors.get(day);
+  if (volatileStorage || unsynced.size) msg ||= "この端末に下書きを保存できません。";
+  $("#saveError").innerHTML = conflict
+    ? '<button class="textButton" data-cmd="conflict">更新の競合を確認</button>' : esc(msg || "");
+  const row = $(".dateCell.picked");
+  if (row) row.title = row.getAttribute("aria-label");
+}
+function syncMeasures() {
+  const page = editable(state.day);
+  for (const button of $$("[data-mood]")) {
+    button.setAttribute("aria-pressed", String(+button.dataset.mood === page.self_mood));
+  }
+  const n = page.sleep_minutes;
+  $("#hours").value = n == null ? "" : Math.floor(n/60);
+  $("#minutes").value = n == null ? "" : n % 60;
+  $("#minutes").disabled = n === 1440;
+  $('[data-cmd="sleep-clear"]').disabled = n == null;
+  $('[data-cmd="sleep-plus"]').disabled = n === 1440;
+  $('[data-cmd="sleep-minus"]').disabled = n === 0;
+  $("#weatherButton").innerHTML = weatherLabel(page);
+}
+function bindMood() {
+  const track = $("#moodTrack");
+  let dragging = null, skipClick = false;
+  function mark(n) {
+    editPage(state.day,{self_mood:n});
+    syncMeasures();
+    announce(n == null ? "気分を空欄に戻しました" : "気分 " + n);
+  }
+  track.onclick = event => {
+    if (skipClick && event.detail) return;
+    const btn = event.target.closest("[data-mood]");
+    if (!btn) return;
+    const number = +btn.dataset.mood;
+    mark(editable(state.day).self_mood === number ? null : number);
+  };
+  track.onkeydown = event => {
+    const n = editable(state.day).self_mood || +event.target.dataset.mood;
+    const value = {ArrowLeft:n-1, ArrowDown:n-1, ArrowRight:n+1, ArrowUp:n+1, Home:1, End:10, Delete:null, Backspace:null}[event.key];
+    if (value === undefined) return;
+    event.preventDefault();
+    const next = value == null ? null : Math.min(10, Math.max(1,value));
+    mark(next);
+    if (next) $(`[data-mood="${next}"]`).focus();
+  };
+  track.onpointerdown = event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    skipClick = false;
+    dragging = {x:event.clientX, id:event.pointerId};
+  };
+  track.onpointermove = event => {
+    if (!dragging || dragging.id !== event.pointerId || (!skipClick && Math.abs(event.clientX - dragging.x)<6)) return;
+    if (!skipClick) track.setPointerCapture(event.pointerId);
+    skipClick = true;
+    const box = track.getBoundingClientRect();
+    const n = Math.max(1,Math.min(10,Math.floor((event.clientX - box.left) / box.width * 10)+1));
+    if (n !== editable(state.day).self_mood) mark(n);
+  };
+  track.onpointerup = track.onpointercancel = () => { dragging = null; };
+}
+function setSleep(n) {
+  const minutes = n == null ? null : Math.max(0,Math.min(1440,n));
+  editPage(state.day,{sleep_minutes:minutes});
+  syncMeasures();
+  announce(minutes == null ? "睡眠を空欄に戻しました" : "睡眠 " + sleepText(minutes));
+}
+function stepSleep(n) {
+  const last = sortedEntries().find(row => row.entry_date < state.day && row.sleep_minutes != null);
+  const base = last?.sleep_minutes ?? 420;
+  const prev = editable(state.day).sleep_minutes;
+  setSleep((prev ?? base)+n);
+  if (prev == null) toast(`${last ? "前回の" : "基準の"}${sleepText(base)}から15分${n>0?"増やし":"減らし"}ました。`);
+}
+function focusWriting(on) {
+  state.extended = on;
+  $("#book").classList.toggle("focused", on);
+  $("#focusButton").innerHTML = on ? icon("shrink",16) + "戻る" : icon("expand",16) + "集中";
+  $("#diary").focus({preventScroll:true});
+}
+function insertTime() {
+  const field = $("#diary");
+  const before = field.value.slice(0, field.selectionStart);
+  const stamp = (before && !before.endsWith("\n") ? "\n" : "") + clock() + "　";
+  if (field.value.length + stamp.length > field.maxLength) return;
+  field.setRangeText(stamp,field.selectionStart,field.selectionStart,"end");
+  field.dispatchEvent(new Event("input"));
+  field.focus();
+}
+actions({
+  "sleep-minus": () => stepSleep(-15), "sleep-plus": () => stepSleep(15), "sleep-clear": () => setSleep(null),
+  timestamp: insertTime, focus: () => focusWriting(!state.extended),
+});
+
+const skies = ["晴れ","曇り","雨","雪","晴れ時々曇り","曇り時々雨","雷雨","霧","その他"];
+function weatherModal() {
+  const day = state.day;
+  const page = editable(day);
+  const choices = [...new Set(["",...skies,...(page.weather ? [page.weather] : [])])];
+  const hasService = state.services.weather;
+  const status = hasService
+    ? (day === today() ? "現在の観測値を取得できます。" : "過去の記録には、その日の観測値を入力してください。")
+    : server ? "天気のAPIキーが未設定のため、手入力で記録できます。" : "単体版は手入力です。自動取得にはサーバー版と天気のAPIキーが必要です。";
+  const previous = sortedEntries().find(r => r.entry_date<day && r.pressure_source === "manual" && r.location_name);
+  openModal(dayText(day) + "の天気・気圧", `<form class="stack" id="weatherForm">
+    <div class="fieldGrid">
+      <label>天気<select name="weather">${options(choices.map(v=>[v,v || "—"]),page.weather || "")}</select></label>
+      <label>気圧（hPa）<input name="pressure" type="number" min="800" max="1100" step="any" inputmode="decimal" placeholder="例 1013" value="${esc(page.pressure_hpa)}"></label>
+    </div>
+    <div class="fieldGrid">
+      <label>観測地点<input name="site" maxlength="100" list="places" placeholder="例 京都市" autocomplete="off" value="${esc(page.location_name)}"></label>
+      <datalist id="places">${previous ? options([[previous.location_name,previous.location_name]],"") : ""}</datalist>
+      <label>観測時刻（日本時間）<input type="time" name="time" value="${esc(page.pressure_time)}"></label>
+    </div>
+    <p class="hint">気圧は海面気圧を入力してください。前日差を出すには、同じ地点と取得元で、前日と同じ時台に観測した値を使います。</p>
+    <div class="serviceLine"><p class="muted" id="weatherMsg">${esc(status)}</p>
+    ${hasService && day === today() ? `<button class="secondary" type="button" id="fetchWeather">${icon("refresh",16)}${esc(state.profile.location_name)}の天気を取得</button>` : ""}</div>
+    <div class="dialogError" role="alert"></div>
+    <div class="buttonRow"><button class="quiet" type="button" id="clearWeather">空欄に戻す</button>
+    <button class="primary">${icon("check",17)}日記に反映</button></div>
+  </form>`);
+  const form = $("#weatherForm");
+  const {weather, pressure, site, time} = form.elements;
+  let observed = null, edited = false;
+  function invalidate() { observed = null; edited = true; }
+  for (const input of [pressure,site,time]) input.oninput = invalidate;
+  $("#clearWeather").onclick = () => {
+    weather.value = pressure.value = site.value = time.value = "";
+    invalidate();
+  };
+  const fetchBtn = $("#fetchWeather");
+  if (fetchBtn) fetchBtn.onclick = async () => {
+    fetchBtn.disabled = true;
+    const message = $("#weatherMsg");
+    message.textContent = "観測値を確認しています…";
+    try {
+      const reading = await api("/settings/weather");
+      if (form !== $("#weatherForm")) return;
+      if (!reading.observed_at || reading.observed_at.slice(0,10) !== day) {
+        throw Error("今日の観測時刻を確認できないため、反映しませんでした。");
+      }
+      if (![...weather.options].some(opt => opt.value === reading.weather)) weather.add(new Option(reading.weather, reading.weather));
+      weather.value = reading.weather;
+      site.value = reading.location_name;
+      pressure.value = reading.pressure_hpa;
+      time.value = reading.observed_at.slice(11,16);
+      observed = reading;
+      message.textContent = `OpenWeather ・ ${site.value}　${time.value} 観測`;
+    } catch (error) {
+      message.textContent = error.status === 502 ? "天気を取得できませんでした。手入力で記録できます。" : error.message;
+    } finally { fetchBtn.disabled = false; }
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    const pressure_hpa = pressure.value === "" ? null : Number(pressure.value);
+    const location_name = site.value.trim() || null;
+    const source = observed ? "openweather" : edited ? "manual" : page.pressure_source;
+    const pressure_site = observed?.pressure_site || (edited ? location_name : page.pressure_site);
+    editPage(day, {
+      weather:weather.value || null, pressure_hpa,
+      pressure_time:pressure_hpa == null ? null : time.value || null,
+      pressure_source:pressure_hpa == null ? null : source,
+      pressure_site:pressure_hpa == null ? null : pressure_site,
+      location_name:weather.value || pressure_hpa != null ? location_name : null,
+    });
+    closeModal();
+    syncMeasures();
+  };
+}
+function pageOptions() {
+  const day = state.day;
+  const draft = state.drafts.has(day);
+  const row = state.records.get(day);
+  const legacy = row?.mood_score != null;
+  const canAnalyze = row?.diary_text.trim() && !draft && state.services.gemini;
+  openModal(fullDay(day), `<div class="stack">
+    <p class="muted">睡眠は起きた日の記録です。昨夜からの睡眠をこの日付に残せます。</p>
+    ${legacy ? `<p>旧尺度（−5〜＋5）　${esc(row.mood_score)} ・ ${esc(row.mood_label || "不明")}<br><span class="hint">本人の気分（1〜10）とは別に保管します。</span></p>` : ""}
+    ${row?.ai_summary ? `<h3>AIによる一日のまとめ</h3><p>${esc(row.ai_summary)}</p>${draft ? '<p class="hint">保存済みの本文に対するまとめです。</p>' : ""}` : ""}
+    ${row && row.diary_text.trim() ? `<div class="serviceLine">
+      ${canAnalyze ? `<button class="secondary" data-cmd="analyze">${icon("sparkles",17)}一日のまとめを${row.ai_summary ? "更新" : "作成"}</button>
+      <p class="hint">この日の保存済み本文を Gemini に送信します。</p>` :
+      `<p class="hint">${!state.services.gemini ? "Gemini 未接続のため、AIによるまとめは利用できません。" : "保存すると、更新した本文でまとめを作れます。"}</p>`}
+    </div>` : ""}
+    <div class="dialogError" role="alert"></div>
+    <button class="rowLink" data-cmd="search">${icon("search")}日記を検索する${icon("right",16)}</button>
+    <button class="rowLink" data-cmd="download-page">${icon("download")}この日の記録を保存（テキスト）</button>
+    ${draft ? '<button class="rowLink danger" data-cmd="discard">下書きを破棄する</button>' : ""}
+    ${row && !draft ? `<button class="rowLink danger" data-cmd="delete">${icon("trash")}この記録を削除する</button>` : ""}
+  </div>`);
+}
+function confirmErase(removeEntry) {
+  const day = state.day;
+  const name = removeEntry ? "記録を削除" : "下書きを破棄";
+  openModal(dayText(day) + "の" + name, `<p>${removeEntry ? "この日の本文と気分・睡眠・天気の記録を削除します。元に戻せません。" :
+    state.records.has(day) ? "入力中の内容を破棄し、前回保存した記録に戻します。" : "この日の入力中の内容を破棄します。"}</p>
+    <div class="dialogError" role="alert"></div>
+    <div class="buttonRow"><button class="secondary" data-cmd="close">キャンセル</button>
+      <button class="primary destructive" id="confirmErase">${name}する</button></div>`, "smallDialog");
+  $("#confirmErase").onclick = async event => {
+    const btn = event.currentTarget;
+    btn.disabled = true;
+    try {
+      if (state.busy.has(day)) throw Error("保存完了後にお試しください。");
+      if (removeEntry) {
+        const row = state.records.get(day);
+        if (server) await api(`/notebook/pages/${day}?version=${encodeURIComponent(row.updated_at)}`,"DELETE");
+        else {
+          if (revision(readKey(keyFor("entry",day))) !== revision(row)) throw Error("別の画面で変更されました。読み直してください。");
+          localStorage.removeItem(keyFor("entry",day));
+        }
+        useRecord(day,null);
+      }
+      removeDraft(day);
+      state.errors.delete(day);
+      if (btn.isConnected) closeModal();
+      if (state.day === day) render();
+      toast(dayText(day) + "の" + name + "しました。");
+    } catch (error) { btn.disabled = false; modalError(error.message); }
+  };
+}
+async function analyze(button) {
+  const day = state.day, row = state.records.get(day);
+  if (!row || state.drafts.has(day) || !state.services.gemini) return;
+  button.disabled = true;
+  button.textContent = "まとめています…";
+  try {
+    const result = asRecord(await api(`/entries/${row.id}/analysis?version=${encodeURIComponent(row.updated_at)}`,"POST"));
+    if (state.records.get(day)?.updated_at === row.updated_at) useRecord(day,result);
+    if (button.isConnected && modal.open) pageOptions();
+    else toast(dayText(day) + "のまとめを作成しました。");
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "もう一度試す";
+    if (button.isConnected && modal.open) modalError(error.message);
+    else toast(error.message);
+  }
+}
+actions({
+  weather:weatherModal, "page-options":pageOptions, discard:() => confirmErase(false),
+  delete:() => confirmErase(true), analyze,
+});
+
+// 集計は保存済みの自己申告だけを使う。旧尺度とAI推定には触れない。
+const metrics = {
+  sleep:{label:"睡眠", title:"睡眠時間", icon:"moon", unit:"時間", help:"睡眠は起きた日の記録です。空欄は除き、0時間は含めます。"},
+  pressure:{label:"気圧", title:"気圧", icon:"pressure", unit:"hPa", help:"当日の海面気圧を比較します。時刻が違う観測値も含みます。"},
+  delta:{label:"前日差", title:"気圧の前日差", icon:"chart", unit:"hPa", help:"連続した2日が対象内にあり、地点・取得元・観測時台（日本時間）が同じ場合に、当日から前日を引きます。"},
+  weather:{label:"天気", title:"天気", icon:"partly", unit:"", help:"天気は記録の表記ごとに分けます。"},
+};
+const validMood = r => Number.isInteger(r?.self_mood) && r.self_mood >= 1 && r.self_mood <= 10;
+const oneDecimal = n => Math.round(n*10)/10;
+const signed = n => (n>0 ? "+" : "") + oneDecimal(n);
+const labelTime = n => `${Math.floor(n/60)}:${pad(n%60)}`;
+function median(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a,b)=>a-b);
+  const i = Math.floor(sorted.length/2);
+  return (sorted[i] + sorted[sorted.length-1-i]) / 2;
+}
+function difference(row, previous) {
+  if (!previous || shift(row.entry_date,-1) !== previous.entry_date) return null;
+  if (![row,previous].every(r => Number.isFinite(r.pressure_hpa) && r.pressure_source &&
+      r.pressure_site?.trim() && /^([01]\d|2[0-3]):[0-5]\d$/.test(r.pressure_time))) return null;
+  if (row.pressure_site.trim() !== previous.pressure_site.trim() ||
+      row.pressure_source !== previous.pressure_source ||
+      row.pressure_time.slice(0,2) !== previous.pressure_time.slice(0,2)) return null;
+  return oneDecimal(row.pressure_hpa - previous.pressure_hpa);
+}
+function metricValue(row, metric, map) {
+  switch (metric) {
+    case "sleep": return row.sleep_minutes;
+    case "pressure": return row.pressure_hpa;
+    case "weather": return row.weather || null;
+    case "delta": return difference(row,map.get(shift(row.entry_date,-1)));
+  }
+}
+function valueText(value, metric, compact = false) {
+  if (value == null) return "—";
+  if (metric === "weather") return value;
+  if (metric === "sleep") return compact ? labelTime(value) : sleepText(value);
+  return (metric === "delta" ? signed(value) : oneDecimal(value)) + (compact ? "" : " hPa");
+}
+function groupOf(value, metric) {
+  if (metric === "sleep") return value < 360 ? "6時間未満" : value < 480 ? "6〜8時間未満" : "8時間以上";
+  if (metric === "pressure") return value < 1000 ? "1000未満" : value < 1013 ? "1000〜1013未満" : "1013以上";
+  if (metric === "delta") return value < 0 ? "下がった日" : value > 0 ? "上がった日" : "同じ日";
+  return value;
+}
+function calculate(rows, metric) {
+  const map = new Map(rows.map(r => [r.entry_date,r]));
+  const points = [...rows].sort((a,b) => a.entry_date.localeCompare(b.entry_date)).map(row => ({
+    row, day:row.entry_date, mood:validMood(row) ? row.self_mood : null, value:metricValue(row,metric,map),
+  }));
+  const moods = points.map(p => p.mood).filter(m => m!=null);
+  const paired = points.filter(p => p.mood!=null && p.value!=null);
+  const groups = new Map();
+  const ordered = [...paired].sort((a,b)=>metric==="weather" ? 0 : a.value-b.value);
+  for (const point of ordered) {
+    const label = groupOf(point.value,metric);
+    if (!groups.has(label)) groups.set(label,[]);
+    groups.get(label).push(point);
+  }
+  const grouped = [...groups].map(([label,items]) => ({
+    label, items, mid:median(items.map(p=>p.mood)),
+  }));
+  return {points,paired,grouped,mood:median(moods),moodCount:moods.length,
+          sleep:median(rows.map(r=>r.sleep_minutes).filter(n=>n!=null)), metric};
+}
+function periodRows() {
+  const first = shift(state.end,1-state.days);
+  return sortedEntries().filter(r => r.entry_date >= first && r.entry_date <= state.end);
+}
+function periodText() {
+  const start = shift(state.end,1-state.days);
+  const ends = start.slice(0,4) === state.end.slice(0,4) ? "" : state.end.slice(0,4)+"年";
+  return start.slice(0,4)+"年"+dayText(start)+" 〜 "+ends+dayText(state.end);
+}
+
+// 振り返りとメンターは同じ集計とグラフを使用する。
+let chartPage = 0;
+let groupFilter = "";
+function periodHeader(title) {
+  return `<div class="viewTitle"><h1>${title}</h1>
+    <div class="segment periods" role="group" aria-label="期間を選択">
+      ${[7,30,90].map(num => `<button data-cmd="period" data-days="${num}" aria-pressed="${state.days === num}">${num}日間</button>`).join("")}
+    </div></div>
+    <div class="range">${iconButton("earlier","left","前の期間")}
+      <button class="periodText" data-cmd="end-day">${esc(periodText())}${icon("calendar",16)}</button>
+      ${iconButton("later","right","次の期間",state.end >= today() ? "disabled" : "")}
+      ${state.end !== today() ? '<button class="today" data-cmd="latest">直近</button>' : ""}</div>`;
+}
+function metricButtons() {
+  return `<div class="segment metrics" role="group" aria-label="気分との比較項目">
+    ${Object.entries(metrics).map(([key,meta]) => `<button data-cmd="metric" data-metric="${key}" aria-pressed="${state.metric === key}">${icon(meta.icon,16)}${meta.label}</button>`).join("")}
+    </div>`;
+}
+function totals(stats) {
+  const value = (name, text) => `<div><dt>${name}</dt><dd>${text}</dd></div>`;
+  const minutes = stats.sleep == null ? null : Math.round(stats.sleep);
+  return `<dl class="totals">
+    ${value("記録した日",`${stats.points.length}<small> 日</small>`)}
+    ${value("気分の中央値",`${stats.mood ?? "—"}<small> / 10</small>`)}
+    ${value("睡眠の中央値",minutes == null ? "—" : `${Math.floor(minutes/60)}<small> 時間 </small>${pad(minutes%60)}<small> 分</small>`)}
+    </dl>`;
+}
+function noPairs(stats) {
+  if (!stats.moodCount) return "気分を1〜10で選ぶと、ここに変化が現れます。旧尺度とAI推定は集計に含めません。";
+  if (!stats.paired.length) {
+    if (stats.metric === "delta") return "気圧を比べられる連続した記録がありません。";
+    return "同じ日に気分と" + metrics[stats.metric].title + "を記録すると、比較できます。";
+  }
+  if (stats.paired.length < 3) return "まだ記録が少ないため、日ごとの値を表示しています。";
+  if (stats.grouped.length < 2) return "記録は同じ区分に集まっています。別の条件の日が増えると比較できます。";
+  return "";
+}
+function chart(stats) {
+  if (!stats.points.length) return "";
+  const metric = stats.metric, meta = metrics[metric];
+  const total = stats.points.length;
+  const perPage = Math.min(7, Math.max(4, Math.floor((main.clientWidth-28)/46)));
+  const maxPage = Math.ceil(total/perPage)-1;
+  chartPage = Math.min(maxPage,Math.max(chartPage,0));
+  const end = total - perPage*chartPage;
+  const begin = Math.max(0,end-perPage);
+  const points = stats.points.slice(begin,end);
+  const n = points.length;
+  const toY = mood => 12 + (10 - mood)*12;
+  const toX = i => 100*(i+.5)/n;
+  const label = p => `${fullDay(p.day)}、気分 ${p.mood ?? "空欄"}、${meta.title} ${valueText(p.value,metric)}、日記を開く`;
+  const grid = [1, 4, 7, 10].map(k => `<div class="gridLine" style="top:${toY(k)}px"><small>${k}</small></div>`).join("");
+  const lines = points.map((p,i) => {
+    const last = points[i-1];
+    if (!last || p.mood == null || last.mood == null || shift(last.day,1) !== p.day) return "";
+    return `<line x1="${toX(i-1)}%" x2="${toX(i)}%" y1="${toY(last.mood)}" y2="${toY(p.mood)}" stroke="currentColor" stroke-width="2"/>`;
+  }).join("");
+  const columns = points.map(p => {
+    const point = p.mood == null ? "" : `<span class="mark" style="top:${toY(p.mood)}px">${p.mood}</span>`;
+    const value = valueText(p.value,metric,true);
+    return datedButton(p.day, `<span class="pointArea">${point}</span>
+      <span class="chartMetric" title="${esc(value)}">${esc(value)}</span>
+      <span class="chartDate">${shortDay(p.day)}</span>`, "chartDay",
+      `aria-label="${esc(label(p))}" title="${esc(label(p))}"`);
+  }).join("");
+  const detail = noPairs(stats);
+  return `<figure class="trend">
+    <figcaption><span class="chartLegend"><strong>気分</strong><span>${meta.title}${metric === "sleep" ? "（時:分）" : meta.unit ? "（" + meta.unit + "）" : ""}</span></span>
+    ${maxPage ? `<span class="chartMove">${iconButton("older-chart","left","古い記録を表示",chartPage>=maxPage?"disabled":"")}${begin+1}–${end} / ${total}${iconButton("newer-chart","right","新しい記録を表示",chartPage<=0?"disabled":"")}</span>`: ""}</figcaption>
+    <div class="plot" style="--count:${n}">
+      ${grid}<svg class="links" aria-hidden="true">${lines}</svg>${columns}
+    </div>
+    <p class="hint">点や日付を押すと、元の日記を開けます。連続した日だけ線で結びます。</p>
+    ${detail ? `<p class="inlineTip">${esc(detail)}</p>` : ""}
+    ${stats.metric === "delta" ? `<p class="hint">${meta.help}</p>` : ""}
+  </figure>`;
+}
+function comparison(stats, interactive) {
+  if (!stats.paired.length) return "";
+  const meta = metrics[stats.metric];
+  const list = stats.grouped.map((g,i) => {
+    const tag = interactive ? "button" : "div";
+    return `<${tag} class="compareRow" ${interactive ? `data-cmd="group" data-group="${i}" aria-pressed="${g.label === groupFilter}"` : ""}>
+      <span>${esc(g.label)}</span><span class="bar"><i style="width:${10*g.mid}%"></i></span>
+      <b>${g.mid}</b><small>${g.items.length}日</small>${interactive?icon("right",14):""}</${tag}>`;
+  }).join("");
+  return `<div class="comparisons">
+    <div class="subhead"><h3>${meta.title}別の気分の中央値</h3><small>${stats.paired.length}日分</small></div>
+    ${list}<p class="hint">${stats.metric === "pressure" ? "単位は hPa。":""}${interactive?"行を押すと該当する日を絞り込めます。":""}記録の重なりだけで原因は判断できません。</p>
+  </div>`;
+}
+function dayDetails(p, metric) {
+  const row = p.row;
+  const parts = [];
+  if (p.mood != null) parts.push("気分 " + p.mood);
+  else if (row.mood_score != null) parts.push("旧尺度 " + row.mood_score + "（" + (row.mood_label || "不明") + "）");
+  if (metric === "delta" && p.value != null) parts.push("前日差 " + signed(p.value) + " hPa");
+  if (row.sleep_minutes != null) parts.push("睡眠 " + sleepText(row.sleep_minutes));
+  if (row.weather) parts.push(row.weather);
+  if (row.pressure_hpa != null) parts.push(row.pressure_hpa + " hPa");
+  return parts.join(" ・ ");
+}
+function reviewList(stats) {
+  let entries = stats.points;
+  const group = stats.grouped.find(g => g.label === groupFilter);
+  if (group) entries = group.items;
+  const items = [...entries].sort((a,b)=>b.day.localeCompare(a.day)).map(p =>
+    listRow(p.day,p.row,dayDetails(p,stats.metric),state.drafts.has(p.day))).join("");
+  return `<div class="reviewList"><div class="subhead"><h2>${group ? esc(group.label) + "の記録" : "この期間の記録"}</h2>
+    ${group ? '<button data-cmd="clear-group" class="textButton">絞り込みを解除</button>' :
+    '<button class="quiet" data-cmd="search">'+icon("search",16)+'すべてを検索</button>'}</div>${items}</div>`;
+}
+function renderReview() {
+  const rows = periodRows();
+  const stats = calculate(rows,state.metric);
+  const meta = metrics[state.metric];
+  const onlyOld = rows.filter(r=>r.mood_score!=null && !validMood(r)).length;
+  const drafts = [...state.drafts.keys()].filter(d=>d<=state.end && d>=shift(state.end,1-state.days));
+  const recent = sortedEntries()[0];
+  main.innerHTML = `<div class="review">
+    ${periodHeader("振り返る")}
+    ${drafts.length ? `<p class="draftNotice">保存済みの記録を集計しています。 <button class="textButton" data-cmd="drafts">下書き ${drafts.length}件</button></p>` : ""}
+    ${rows.length ? `${totals(stats)}
+      <div class="subhead"><h2>気分と${meta.title}</h2><small>両方の記録　${stats.paired.length}日</small></div>
+      ${metricButtons()}
+      ${chart(stats)}
+      ${onlyOld ? `<p class="hint">旧尺度・AI推定のみの${onlyOld}日分は気分の集計から除いています。</p>` : ""}
+      ${comparison(stats,true)}
+      <div class="talkLink"><button class="secondary" data-cmd="to-mentor">${icon("mentor",18)}この期間の記録をメンターで選ぶ${icon("right",15)}</button></div>
+      ${reviewList(stats)}` :
+      `<div class="emptyReview">${icon("book",38)}
+        <h2>この期間の記録はまだありません</h2>
+        <p>気分と睡眠を同じ日に記録すると、ここで一緒に振り返れます。本文は後からでも書けます。</p>
+        <div class="buttonRow">${recent ? `<button class="secondary" data-cmd="last-record">最新の記録を見る</button>`:""}
+          <button class="primary" data-cmd="today">${icon("pencil",17)}今日の記録へ</button></div>
+      </div>`}
+  </div>`;
+}
+function refreshReport() {
+  if (state.tab === "review") renderReview();
+  if (state.tab === "mentor") renderMentor();
+}
+function changePeriod(days, end) {
+  if (end > today() || end < shift(earliestDay,days) || !validDay(end)) return;
+  if (days !== state.days || end !== state.end) {
+    state.days = days;
+    state.end = end;
+    state.chosen = new Set();
+    clearAnswer();
+    groupFilter = "";
+    chartPage = 0;
+  }
+  refreshReport();
+  main.scrollTop = 0;
+}
+function endDay() {
+  openModal("振り返りの最終日", `<form id="dateForm" class="stack"><label>この日までの${state.days}日間
+    <input type="date" name="end" min="${shift(earliestDay,state.days)}" max="${today()}" value="${state.end}" required></label>
+    <div class="buttonRow"><button type="button" class="secondary" data-cmd="latest">今日まで</button>
+    <button class="primary">期間を変更</button></div></form>`,"smallDialog");
+  $("#dateForm").onsubmit = event => {
+    event.preventDefault();
+    closeModal();
+    changePeriod(state.days,event.target.elements.end.value);
+  };
+}
+actions({
+  period:el => changePeriod(+el.dataset.days,state.end),
+  earlier:() => changePeriod(state.days,shift(state.end,-state.days)),
+  later:() => {const next=shift(state.end,state.days);changePeriod(state.days,next>today()?today():next);},
+  latest:() => {closeModal();changePeriod(state.days,today());},
+  "last-record":() => changePeriod(state.days,sortedEntries()[0].entry_date),
+  "end-day":endDay,
+  metric:el => {
+    if (el.dataset.metric === state.metric) return;
+    state.metric = el.dataset.metric;
+    clearAnswer();
+    chartPage = 0;
+    groupFilter = "";
+    refreshReport();
+  },
+  "older-chart":() => {chartPage++;refreshReport();},
+  "newer-chart":() => {chartPage--;refreshReport();},
+  group:el => {
+    const group = calculate(periodRows(),state.metric).grouped[+el.dataset.group];
+    groupFilter = group.label === groupFilter ? "" : group.label;
+    renderReview();
+    $(".reviewList").scrollIntoView({block:"start"});
+  },
+  "clear-group":() => {groupFilter = "";renderReview();},
+  "to-mentor":() => {
+    chartPage = 0;
+    goTab("mentor");
+  },
+});
+
+function clearAnswer() {
+  state.requestId++;
+  state.asking = false;
+  state.answer = null;
+}
+const questions = {
+  sleep:"睡眠が短かった日には、どんなことを書いていた？",
+  pressure:"気圧が低めの日に感じていたことを読み返したい。",
+  delta:"気圧が下がった日は、どんなふうに過ごしていた？",
+  weather:"雨の日に書いたことを教えて。",
+};
+const localFilters = {
+  sleep:{label:"睡眠が6時間未満の日",test:p => p.value!=null && p.value < 360},
+  pressure:{label:"気圧が1013 hPa未満の日",test:p => p.value!=null && p.value < 1013},
+  delta:{label:"気圧が下がった日",test:p => p.value!=null && p.value < 0},
+  weather:{label:"雨の日",test:p => /雨/.test(p.value || "")},
+};
+function selectedRows() {
+  return periodRows().filter(row => state.chosen.has(row.entry_date));
+}
+function chooseSources() {
+  const rows = periodRows();
+  const list = rows.map(row => `<div class="sourceChoice">
+      <label><input type="checkbox" name="picked" value="${row.entry_date}" ${state.chosen.has(row.entry_date)?"checked":""}>
+      <span><b>${dayText(row.entry_date)}（${weekday(row.entry_date)}）</b>
+        ${row.self_mood != null? "気分 " + row.self_mood : ""}
+        <small>${esc(trimText(contentOf(row),56))}</small></span></label>
+      ${row.diary_text.trim() ? `<details><summary>本文を確認</summary>
+        <p class="extract">${esc([...row.diary_text].slice(0,2000).join(""))}</p></details>` : '<small>本文なし・グラフのみ</small>'}
+    </div>`).join("");
+  openModal("参照する記録を選ぶ", `<p class="muted">${periodText()}</p>
+    <p class="hint">${state.services.gemini ? "選択した保存済みの本文（各日先頭2,000文字）と日付・気分・比較項目を、質問を送るときだけ Gemini に共有します。本文のない日はグラフにのみ使います。" : "選択した日の保存済みの記録を、この端末で読み返します。外部送信はありません。"}</p>
+    <div class="selectAll">
+      <button class="textButton" data-cmd="choose-all">すべて選択</button>
+      <button class="textButton" data-cmd="choose-none">すべて解除</button>
+    </div><div class="choiceList">${list}</div>
+    <div class="selectionFoot"><span id="choiceCount"></span><button class="primary" data-cmd="set-choices">選択を反映</button></div>`,"choiceModal");
+  $(".choiceList").onchange = countChoices;
+  countChoices();
+}
+function countChoices() {
+  $("#choiceCount").textContent = $$('input[name="picked"]:checked').length + "日を選択中";
+}
+function selectAll(on) {
+  for (const box of $$('input[name="picked"]')) box.checked = on;
+  countChoices();
+}
+function setChoices() {
+  const dates = $$('input[name="picked"]:checked').map(el => el.value);
+  if (dates.length !== state.chosen.size || dates.some(d => !state.chosen.has(d))) {
+    state.chosen = new Set(dates);
+    clearAnswer();
+    chartPage = 0;
+  }
+  closeModal();
+  renderMentor();
+}
+function citedHTML(answer) {
+  if (!answer) return "";
+  const points = answer.points || [];
+  return `<section class="answer" aria-live="polite">
+    <div class="subhead"><h2>${answer.gemini ? "メンターから" : "記録の抜粋"}</h2>
+      <small>${esc(answer.gemini ? "Gemini" : "端末内の検索")}</small></div>
+    <p class="asked">${esc(answer.question)}</p>
+    ${answer.error ? `<p class="danger">${esc(answer.error)}</p>` : ""}
+    ${points.length ? points.map(p => `<div class="citation">
+      ${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}
+      <blockquote>${esc(p.quote)}</blockquote>
+      ${datedButton(p.day, `${icon("book",16)}${dayText(p.day)}（${weekday(p.day)}）の日記へ${icon("right",14)}`,"textButton")}
+      </div>`).join("") : !answer.error ? `<p class="blank">${answer.gemini ?
+        "選んだ本文から、出典を確認できる回答は得られませんでした。" : "選んだ日の本文に一致する箇所がありません。参照する日か検索語を変えてみてください。"}</p>` : ""}
+    ${answer.gemini && points.length ? '<p class="hint">原文に一致する引用を表示しています。解釈はAIによるもので、医学的な診断ではありません。</p>' : ""}
+  </section>`;
+}
+function renderMentor() {
+  const selected = selectedRows();
+  const rows = periodRows();
+  const withText = selected.filter(r => r.diary_text.trim());
+  const stats = calculate(selected,state.metric);
+  const online = state.services.gemini;
+  const scope = selected.map(r=>r.entry_date+":"+r.updated_at).join("|");
+  if (scope !== state.sourceKey) {
+    state.sourceKey = scope;
+    clearAnswer();
+  }
+  const title = metrics[state.metric].title;
+  const hint = online ? "選んだ本文（各日先頭2,000文字）と日付・気分・比較項目だけを、質問と一緒に Gemini に送ります。" :
+    server ? "Gemini のキーが未設定です。選んだ本文をこの端末で検索し、該当する箇所を表示できます。" :
+    "単体版は Gemini 未接続です。選んだ本文をこの端末で検索できます。外部送信はありません。";
+  main.innerHTML = `<div class="mentor">
+    ${periodHeader("メンター")}
+    <p class="mentorIntro">${esc(hint)}</p>
+    ${rows.length ? `<div class="scopeTools">
+      <div class="subhead"><h2>参照する記録<small>　${selected.length} / ${rows.length}日</small></h2>
+        <button data-cmd="choose-sources" class="secondary">${icon("book",16)}${selected.length ? "選び直す" : "記録を選ぶ"}</button></div>
+      ${selected.length ? `<div class="chosenDays">${selected.slice(0,6).map(r => datedButton(r.entry_date,shortDay(r.entry_date),"dayChip")).join("")}
+        ${selected.length>6 ? `<button data-cmd="choose-sources" class="dayChip">ほか${selected.length-6}日</button>` : ""}</div>` :
+        `<p class="muted">質問に使う日を、自分で選べます。下書きは含みません。</p>`}
+    </div>
+    <h3>気分と比べる項目</h3>
+    ${metricButtons()}
+    <div class="questionBlock">
+      <label for="question">${online ? "聞きたいこと" : "本文から探す言葉"}</label>
+      <textarea rows="2" id="question" maxlength="1200" placeholder="${online ? questions[state.metric] : "例　散歩、仕事、ほっとした"}"></textarea>
+      <div class="buttonRow">
+        <button class="textButton" data-cmd="suggest" ${state.asking ? "disabled" : ""}>${online ? "質問例を使う" : localFilters[state.metric].label}</button>
+        <button class="primary" id="ask" data-cmd="ask" ${state.asking ? "disabled" : ""}>
+          ${icon(online?"mentor":"search",17)}${state.asking ? "確認中…" : online ? "質問を送る" : "記録を探す"}</button>
+      </div>
+      ${selected.length && !withText.length ? '<p class="inlineTip">本文のある日を選ぶと、言葉を読み返せます。選択した数値は下のグラフで確認できます。</p>' : ""}
+      <div id="mentorError" class="dialogError" role="alert"></div>
+    </div>
+    ${citedHTML(state.answer)}
+    ${selected.length ? `<div class="subhead"><h2>参照した記録と気分</h2><small>${esc(title)} ・ ${selected.length}日</small></div>
+      ${chart(stats)}${comparison(stats,false)}
+      <div class="sourceList">${stats.points.slice().reverse().map(p=>listRow(p.day,p.row,dayDetails(p,state.metric))).join("")}</div>` : ""}` :
+      `<div class="emptyReview">${icon("mentor",38)}<h2>この期間にはまだ記録がありません</h2>
+        <p>本文を書いた日を選ぶと、元の日記を確認しながら読み返せます。</p>
+        <div class="buttonRow">${state.records.size ? '<button class="secondary" data-cmd="last-record">最新の記録を見る</button>' : ""}
+          <button class="primary" data-cmd="today">今日の記録へ</button></div></div>`}
+  </div>`;
+  const field = $("#question");
+  if (field) {
+    field.value = state.question;
+    field.oninput = () => { state.question = field.value; };
+  }
+}
+function localExcerpts(rows, query, filter = null) {
+  const stats = calculate(rows,state.metric);
+  const words = query.split(/[、,\s　]+/u).filter(Boolean).map(x=>x.toLocaleLowerCase());
+  const results = [];
+  for (const p of [...stats.points].reverse()) {
+    const text = p.row.diary_text;
+    if (!text.trim() || (filter && !filter.test(p))) continue;
+    const at = filter ? 0 : words.map(w=>text.toLocaleLowerCase().indexOf(w)).filter(i=>i>=0).sort((a,b)=>a-b)[0];
+    if (at == null) continue;
+    const start = Math.max(0,at-45), end = Math.min(text.length,at+105);
+    results.push({day:p.day,quote:(start?"…":"")+text.slice(start,end)+(end<text.length?"…":"")});
+  }
+  return results;
+}
+async function ask(filter = null) {
+  if (state.asking) return;
+  const rows = selectedRows();
+  if (!rows.length) return chooseSources();
+  if (!rows.some(r=>r.diary_text.trim())) {
+    $("#mentorError").textContent = "本文のある日を選択してください。";
+    return;
+  }
+  const question = filter ? filter.label : state.question.trim();
+  if (!question) {
+    $("#mentorError").textContent = state.services.gemini ? "質問を入力してください。" : "本文から探す言葉を入力してください。";
+    $("#question").focus();
+    return;
+  }
+  const requestId = ++state.requestId;
+  const result = {question,gemini:state.services.gemini,points:[]};
+  if (state.services.gemini) {
+    state.asking = true;
+    state.answer = null;
+    renderMentor();
+    try {
+      const response = await api("/notebook/mentor","POST",{
+        question,metric:state.metric,sources:rows.map(r=>({id:r.id,updated_at:r.updated_at})),
+      });
+      result.points = response.points.filter(p=> rows.some(r=>p.day===r.entry_date && p.quote?.trim() &&
+        [...r.diary_text].slice(0,2000).join("").includes(p.quote)));
+    } catch (error) { result.error = error.message; }
+  } else {
+    result.points = localExcerpts(rows,question,filter);
+  }
+  if (requestId !== state.requestId) return;
+  state.asking = false;
+  state.answer = result;
+  if (state.tab === "mentor") {
+    renderMentor();
+    $(".answer")?.scrollIntoView({block:"start"});
+  }
+}
+actions({
+  "choose-sources":chooseSources,
+  "choose-all":()=>selectAll(true), "choose-none":()=>selectAll(false), "set-choices":setChoices,
+  ask:()=>ask(),
+  suggest:()=>{
+    if (!state.services.gemini) return ask(localFilters[state.metric]);
+    state.question = questions[state.metric];
+    $("#question").value = state.question;
+    $("#question").focus();
+  },
+});
+
+function renderSettings() {
+  const profile = state.profile;
+  const size = state.preferences.size || "medium";
+  main.innerHTML = `<div class="settingsContent">
+    <h1>設定</h1>
+    <div class="settingSection">
+      <div class="subhead"><h2>本文の文字サイズ</h2></div>
+      <div class="segment size" role="group" aria-label="本文の文字サイズ">
+        ${[["small","小さめ"],["medium","標準"],["large","大きめ"]].map(([key,title]) =>
+        `<button data-cmd="size" data-size="${key}" aria-pressed="${key === size}">${title}</button>`).join("")}
+      </div>
+      <p class="fontSample">今日は、いつもより少し遠回りをした。</p>
+    </div>
+    <div class="settingSection">
+      <h2>記録の保存先</h2>
+      <p class="settingLine">${server ? "サーバー版 ・ 専用の SQLite" : "単体版 ・ このブラウザ内"}　<b>${state.records.size}日分</b></p>
+      <p class="muted">${server ? "保存した日記はこのサーバーに残ります。未保存の下書きはこのブラウザだけで保持します。" :
+        "日記と下書きはこのブラウザ内に残ります。ファイルを移動したり閲覧データを消したりすると、記録を読めなくなることがあります。"}</p>
+      <div class="buttonRow leftButtons">
+        <button class="secondary" data-cmd="backup">${icon("download",17)}バックアップ</button>
+        ${server ? "" : `<button class="secondary" data-cmd="restore">${icon("upload",17)}読み込む</button>
+        <input type="file" hidden accept=".json,application/json" id="backupFile">`}
+        <button class="quiet" data-cmd="csv">CSVで保存</button>
+      </div>
+      <p class="hint">保存済みの記録だけを書き出します。本文を含むため、保存場所にご注意ください。JSONは単体版で読み込めます。</p>
+      ${state.drafts.size ? `<button data-cmd="drafts" class="textButton">保存前の下書き　${state.drafts.size}件</button>` : ""}
+    </div>
+    <div class="settingSection">
+      <h2>外部サービス</h2>
+      <div class="settingLine"><b>Gemini</b><span>${state.services.gemini ? "キー設定済み" : "未接続"}</span></div>
+      <p class="muted">${state.services.gemini ? "質問を送ると、選択した記録だけを共有します。一日のまとめを作る場合は、その日の本文全体を送ります。" :
+        "メンターでは選んだ記録の原文を検索できます。AIによる質問への回答と一日のまとめには、サーバー版と Gemini のAPIキーが必要です。"}</p>
+      <div class="settingLine"><b>OpenWeather</b><span>${state.services.weather ? "キー設定済み" : "未接続"}</span></div>
+      <p class="muted">${state.services.weather ? "今日の「天気・気圧」から指定した地点の観測値を取得できます。" :
+      "天気と気圧を手入力できます。観測値の取得にはサーバー版と天気のAPIキーが必要です。"}</p>
+      ${profile ? `<div class="settingLine"><span>観測地点　${esc(profile.location_name)}</span><button class="textButton" data-cmd="location">変更</button></div>` : ""}
+    </div>
+    <div class="settingSection">
+      <h2>手帳の使い方</h2>
+      <details><summary>記録と下書き</summary>
+      <p>本文・気分・睡眠・天気のどれか一つから保存できます。編集中の内容は日ごとに下書きに残り、「保存する」で振り返りに反映されます。保存した内容を訂正するときは、その日を開いて「更新する」を押します。</p></details>
+      <details><summary>気分と睡眠の記録</summary>
+      <p>気分は1（つらい）〜10（とても良い）の整数です。同じ数字を押すと解除できます。睡眠は起きた日付に記録します。空欄と0時間は別です。＋と−は前回の睡眠、初回は7時間から15分ずつ変わります。</p></details>
+      <details><summary>日付と比較の条件</summary>
+      <p>日付は日本時間です。振り返りは自己申告の気分だけを集計します。気圧の前日差は、同じ地点・取得元・時台で測った連続2日分の海面気圧が必要です。</p></details>
+      <details><summary>キーボード操作</summary>
+      <p>Ctrl / ⌘ + S で日記を保存、Ctrl / ⌘ + K で検索。Esc でダイアログや集中表示を閉じられます。</p></details>
+    </div>
+  </div>`;
+  if ($("#backupFile")) $("#backupFile").onchange = importBackup;
+}
+function locationDialog() {
+  const p = state.profile;
+  openModal("観測地点の変更", `<form class="stack" id="placeForm">
+    <label>地域名<input type="text" name="place" maxlength="100" value="${esc(p.location_name)}" required></label>
+    <div class="fieldGrid">
+      <label>緯度<input type="number" name="lat" step="any" min="-90" max="90" value="${p.latitude}" required></label>
+      <label>経度<input type="number" name="lon" step="any" min="-180" max="180" value="${p.longitude}" required></label>
+    </div>
+    ${state.services.weather ? '<button type="button" class="secondary" id="geocode">地域名で検索して保存</button>' : ""}
+    <p class="hint">過去の日記の観測地点は変更されません。</p>
+    <div class="dialogError" role="alert"></div>
+    <button class="primary">緯度と経度で保存</button>
+  </form>`);
+  const form = $("#placeForm");
+  const update = async byName => {
+    const {place,lat,lon} = form.elements;
+    const change = {location_name:place.value.trim()};
+    if (!change.location_name) return modalError("地域名を入力してください。");
+    if (!byName) Object.assign(change,{latitude:+lat.value,longitude:+lon.value});
+    for (const button of $$("button",form)) button.disabled = true;
+    try {
+      state.profile = await api("/settings","PUT",change);
+      if (form.isConnected) closeModal();
+      if (state.tab === "settings") renderSettings();
+      toast("観測地点を更新しました。");
+    } catch (error) {
+      if (form.isConnected) modalError(error.message);
+      for (const button of $$("button",form)) button.disabled = false;
+    }
+  };
+  form.onsubmit = event => {event.preventDefault();update(false);};
+  if ($("#geocode")) $("#geocode").onclick = () => update(true);
+}
+function download(content, type, filename) {
+  const url = URL.createObjectURL(new Blob([content],{type}));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function downloadDay() {
+  const p = editable(state.day);
+  const text = [fullDay(state.day),`気分　${p.self_mood ?? "—"}　睡眠　${sleepText(p.sleep_minutes)}`,
+    `天気　${p.weather || "—"}　気圧　${valueText(p.pressure_hpa,"pressure")}`, "",p.diary_text].join("\n");
+  download(text,"text/plain;charset=utf-8",state.day + "-日記.txt");
+}
+function backup() {
+  const entries = sortedEntries().map(row => ({...editorFields(row),entry_date:row.entry_date,
+    mood_score:row.mood_score ?? null, mood_label:row.mood_label || null, ai_summary:row.ai_summary || null,
+    keywords:row.keywords || [],created_at:row.created_at,updated_at:row.updated_at}));
+  download(JSON.stringify({format:"hibi-1",entries},null,2),"application/json",`hibi-${today()}.json`);
+}
+function downloadCSV() {
+  const encode = raw => {
+    let value = String(raw ?? "");
+    if (typeof raw === "string" && /^[\s]*[=+@-]/.test(raw)) value = "'" + value;
+    return '"' + value.replace(/"/g,'""') + '"';
+  };
+  const data = [
+    ["日付","本文","本人の気分（1〜10）","睡眠（分）","天気","気圧（hPa）","地点","観測時刻（日本時間）","取得元","前日差（hPa）","旧スコア","旧ラベル","AIまとめ"],
+    ...sortedEntries().map(r => [r.entry_date,r.diary_text,r.self_mood,r.sleep_minutes,r.weather,r.pressure_hpa,
+      r.location_name,r.pressure_time,r.pressure_source,difference(r,state.records.get(shift(r.entry_date,-1))),
+      r.mood_score,r.mood_label,r.ai_summary]),
+  ];
+  download("\uFEFF"+data.map(row=>row.map(encode).join(",")).join("\r\n"),"text/csv;charset=utf-8",`hibi-${today()}.csv`);
+}
+function validateBackup(row) {
+  const p = editorFields(row);
+  if (!validDay(row.entry_date) || row.entry_date > today() || row.entry_date < earliestDay ||
+      typeof p.diary_text !== "string" || p.diary_text.length > 200000 ||
+      (p.self_mood !== null && !validMood(p)) ||
+      (p.sleep_minutes !== null && (!Number.isInteger(p.sleep_minutes) || p.sleep_minutes<0 || p.sleep_minutes>1440)) ||
+      (p.pressure_hpa !== null && (!Number.isFinite(p.pressure_hpa) || p.pressure_hpa<800 || p.pressure_hpa>1100)) ||
+      [p.weather,p.pressure_site,p.location_name,p.pressure_time,row.ai_summary,row.mood_label].some(v=>v!=null && typeof v!=="string") ||
+      (p.pressure_time!=null && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(p.pressure_time)) ||
+      (p.pressure_source!=null && !["manual","openweather"].includes(p.pressure_source)) ||
+      (row.mood_score!=null && !Number.isInteger(row.mood_score)) || !hasPage(p)) throw Error();
+  return {...p,entry_date:row.entry_date,mood_score:row.mood_score ?? null,mood_label:row.mood_label ?? null,
+    keywords:Array.isArray(row.keywords)?row.keywords.filter(x=>typeof x==="string"):[],ai_summary:row.ai_summary ?? null};
+}
+async function importBackup(event) {
+  const file = event.target.files[0];
+  if (!file || server) return;
+  event.target.value = "";
+  let entries;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data.format !== "hibi-1" || !Array.isArray(data.entries)) throw Error();
+    entries = data.entries.map(validateBackup);
+    if (new Set(entries.map(e=>e.entry_date)).size !== entries.length) throw Error();
+  } catch { return toast("日々のノートのバックアップを読み込めませんでした。"); }
+  const fresh = entries.filter(e=>!state.records.has(e.entry_date) && !state.drafts.has(e.entry_date));
+  openModal("バックアップを読み込む",`<p>${fresh.length}日分を追加します。既存の記録や下書きと重なる${entries.length-fresh.length}日分は変更しません。</p>
+    <div class="buttonRow"><button class="secondary" data-cmd="close">閉じる</button>
+    <button class="primary" id="confirmImport" ${fresh.length?"":"disabled"}>追加する</button></div>`);
+  $("#confirmImport").onclick = () => {
+    let n = 0;
+    try {
+      for (const {entry_date:day,...page} of fresh) {
+        if (readKey(keyFor("entry",day)) || readKey(keyFor("draft",day))) continue;
+        const next = saveLocal(day,page,null);
+        next.ai_summary = page.ai_summary;
+        next.keywords = page.keywords;
+        writeKey(keyFor("entry",day),next);
+        useRecord(day,next);
+        n++;
+      }
+      toast(n + "日分を読み込みました。");
+    } catch { toast(n + "日分を追加後、保存できませんでした。空き容量を確認してください。",5000); }
+    closeModal();
+    render();
+  };
+}
+actions({
+  size:el => {
+    state.preferences.size = el.dataset.size;
+    document.documentElement.dataset.size = el.dataset.size;
+    for (const button of $$('[data-cmd="size"]')) button.setAttribute("aria-pressed",String(button===el));
+    try { writeKey(keyFor("prefs"),state.preferences); } catch { toast("文字サイズの設定を保存できませんでした。"); }
+  },
+  location:locationDialog, "download-page":downloadDay, backup, restore:()=>$("#backupFile").click(), csv:downloadCSV,
+});
+
+function render() {
+  renderCalendar();
+  for (const tab of $$("[data-tab]")) {
+    if (tab.dataset.tab === state.tab) tab.setAttribute("aria-current","page");
+    else tab.removeAttribute("aria-current");
+  }
+  if (!state.loaded) return;
+  document.documentElement.dataset.size = state.preferences.size || "medium";
+  main.className = "view-" + state.tab;
+  main.scrollTop = 0;
+  if (state.loadError) {
+    main.innerHTML = `<div class="empty"><h1>記録を読み込めませんでした</h1>
+      <p>${esc(state.loadError)} 既存の記録を守るため、書き込みは保留しています。</p>
+      <button class="primary" data-cmd="retry-load">再読み込み</button>
+      ${state.drafts.size ? '<button class="secondary" data-cmd="drafts">下書きを確認</button>' : ""}</div>`;
+    return;
+  }
+  if (state.tab === "home") renderHome();
+  else if (state.tab === "review") renderReview();
+  else if (state.tab === "mentor") renderMentor();
+  else renderSettings();
+}
+document.addEventListener("click", async event => {
+  const tab = event.target.closest("[data-tab]");
+  if (tab && !modal.open) {
+    if (tab.dataset.tab === state.tab && state.tab === "home") return;
+    goTab(tab.dataset.tab);
+    return;
+  }
+  const action = event.target.closest("[data-cmd]");
+  if (!action || action.disabled) return;
+  const handler = commands[action.dataset.cmd];
+  if (handler) await handler(action,event);
+});
+modal.addEventListener("click", event => {
+  if (event.target !== modal) return;
+  const r = modal.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) closeModal();
+});
+document.addEventListener("keydown", event => {
+  if (event.isComposing || modal.open) return;
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s" && $("#diary")) {
+    event.preventDefault();
+    saveCurrent();
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    searchModal();
+  }
+  if (event.key === "Escape" && state.extended) focusWriting(false);
+});
+window.addEventListener("beforeunload", event => {
+  if (unsynced.size) {
+    event.preventDefault();
+    event.returnValue = "";
+  }
+});
+window.addEventListener("storage", event => {
+  if (server || !event.key?.startsWith(keyFor("entry"))) return;
+  const day = event.key.slice(-10);
+  if (!validDay(day)) return;
+  try {
+    const next = readKey(event.key);
+    useRecord(day, next);
+    renderCalendar();
+    if (state.day === day && state.tab === "home" && !modal.open) {
+      if (state.drafts.has(day)) updateStatus();
+      else renderHome();
+    } else if (state.tab === "review" && !modal.open) renderReview();
+    else if (state.tab === "mentor" && !modal.open) renderMentor();
+  } catch { toast("別の画面での変更を確認できませんでした。"); }
+});
+let currentDay = today();
+function checkDay() {
+  if (currentDay === today()) return;
+  currentDay = today();
+  renderCalendar();
+  if (state.tab === "home" && $("#diary")) {
+    const tools = $(".dayHead");
+    if (tools) tools.outerHTML = dayHeader();
+    updateStatus();
+    toast("日付が変わりました。記入中のページはそのままです。「今日」で移動できます。",6000);
+  }
+}
+window.addEventListener("focus",checkDay);
+setInterval(checkDay, 60000);
+greet();
+loadData();
+  })();
+  </script>
+</body>
+</html>

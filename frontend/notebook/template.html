@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja" data-mode="local">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#244f4d">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>日々のノート</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='1' width='26' height='30' rx='4' fill='%2328504d'/%3E%3Cpath fill='%23f8eed9' d='M8 7q4-1 8 2 4-3 8-2v15q-4-1-8 2-4-3-8-2'/%3E%3Cpath stroke='%2328504d' d='M16 7v17'/%3E%3C/svg%3E">
+  <style>
+<!-- style -->
+  </style>
+</head>
+<body>
+  <noscript>日々のノートを開くには、ブラウザの JavaScript を有効にしてください。</noscript>
+  <div id="book" class="book">
+    <div class="sheets">
+      <aside id="index" class="leaf index" aria-label="日記の索引">
+        <div class="scene" aria-hidden="true"><!-- landscape --></div>
+        <div class="indexContent">
+          <div class="identity">
+            <div class="brand"><span data-icon="brand"></span>日々のノート</div>
+            <button class="quiet searchButton" data-cmd="search" aria-label="日記を検索"><span data-icon="search"></span><span>検索</span></button>
+          </div>
+          <div id="month"></div>
+          <div class="greeting">
+            <div><span data-icon="feather"></span>ノートからひとこと
+              <button class="iconButton" data-cmd="greeting" aria-label="別のひとこと" title="別のひとこと"><span data-icon="refresh"></span></button>
+            </div>
+            <p id="prompt"></p>
+          </div>
+        </div>
+      </aside>
+      <div class="binding" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <section class="leaf right">
+        <div class="mobileBrand">
+          <div class="brand"><span data-icon="brand"></span>日々のノート</div>
+          <svg class="mobileScene" aria-hidden="true" viewBox="151 21 448 137" preserveAspectRatio="xMidYMid slice"><use href="#landscape"/></svg>
+          <button class="iconButton" data-cmd="search" aria-label="日記を検索"><span data-icon="search"></span></button>
+        </div>
+        <nav id="nav" aria-label="手帳のページ">
+          <button data-tab="home" aria-current="page"><span data-icon="book"></span>ホーム</button>
+          <button data-tab="review"><span data-icon="chart"></span>振り返る</button>
+          <button data-tab="mentor"><span data-icon="mentor"></span>メンター</button>
+          <button data-tab="settings"><span data-icon="settings"></span>設定</button>
+        </nav>
+        <main id="main" tabindex="-1"><p>手帳を開いています…</p></main>
+      </section>
+    </div>
+  </div>
+  <dialog id="modal" aria-labelledby="modalTitle"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="notice" class="sr" role="status" aria-live="polite"></div>
+  <script>
+  (() => {
+  "use strict";
+<!-- script -->
+  })();
+  </script>
+</body>
+</html>

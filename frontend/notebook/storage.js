@@ -44,12 +44,23 @@ function localData() {
     }
     state.preferences = readKey(keyFor("prefs")) || {};
   } catch { volatileStorage = true; }
+  // 同じ日を別タブで保存しても、このタブの未保存文を再読み込みで失わない。
+  try {
+    for (let i=0;i<sessionStorage.length;i++) {
+      const key = sessionStorage.key(i);
+      if (!key?.startsWith(keyFor("tab-draft"))) continue;
+      const day = key.slice(-10);
+      const draft = JSON.parse(sessionStorage.getItem(key));
+      if (validDay(day) && typeof draft?.page?.diary_text === "string") drafts.set(day,draft);
+    }
+  } catch {}
   state.drafts = drafts;
   if (!server) state.records = records;
   if (unreadable) toast("一部の保存データを読み込めませんでした。該当日の上書きは保留します。", 6000);
 }
 async function api(path, method = "GET", data = null) {
   if (!server) throw Error("単体版では外部連携を利用できません。");
+  if (window.notebookRequest) return window.notebookRequest(path,method,data);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), path.includes("mentor") || path.includes("analysis") ? 40000 : 10500);
   try {
@@ -100,10 +111,20 @@ async function loadData() {
   } catch {}
   render();
 }
-function persistDraft(day) {
+function persistDraft(day, previous = null) {
+  const current = state.drafts.get(day);
   try {
-    if (state.drafts.has(day)) writeKey(keyFor("draft",day), state.drafts.get(day));
-    else localStorage.removeItem(keyFor("draft",day));
+    if (current) sessionStorage.setItem(keyFor("tab-draft",day),JSON.stringify(current));
+    else sessionStorage.removeItem(keyFor("tab-draft",day));
+  } catch {}
+  try {
+    if (current) writeKey(keyFor("draft",day), current);
+    else {
+      const shared = readKey(keyFor("draft",day));
+      if (shared && previous && shared.base === previous.base && samePage(shared.page,previous.page)) {
+        localStorage.removeItem(keyFor("draft",day));
+      }
+    }
     unsynced.delete(day);
   } catch {
     unsynced.add(day);
@@ -111,22 +132,23 @@ function persistDraft(day) {
   }
 }
 function removeDraft(day) {
+  const previous = state.drafts.get(day);
   state.drafts.delete(day);
-  persistDraft(day);
+  persistDraft(day,previous);
 }
 function editPage(day, patch) {
   const existed = state.drafts.has(day);
   const saved = state.records.get(day);
-  const draft = state.drafts.get(day) ?? {page: editorFields(saved), base: revision(saved)};
-  draft.page = {...draft.page, ...patch};
+  const previous = state.drafts.get(day);
+  const draft = {base:previous ? previous.base : revision(saved),page:{...(previous?.page ?? editorFields(saved)),...patch}};
   if (samePage(draft.page, editorFields(saved)) && !state.busy.has(day)) state.drafts.delete(day);
   else state.drafts.set(day, draft);
-  persistDraft(day);
+  persistDraft(day,previous);
   state.errors.delete(day);
   if (existed !== state.drafts.has(day)) renderCalendar();
   if (state.day === day && state.tab === "home") updateStatus();
 }
-function saveLocal(day, page, base) {
+function saveLocal(day, page, base, importing = false) {
   const recordKey = keyFor("entry",day);
   const current = readKey(recordKey);
   if (revision(current) !== base) {
@@ -136,7 +158,7 @@ function saveLocal(day, page, base) {
   }
   const now = tokyo().slice(0,23);
   const next = {...(current || {}), ...page, entry_date:day, id:day, created_at:current?.created_at || now, updated_at:now};
-  if (page.diary_text !== current?.diary_text) {
+  if (!importing && page.diary_text !== current?.diary_text) {
     next.keywords = [];
     next.ai_summary = null;
   }
@@ -160,7 +182,7 @@ async function saveCurrent() {
   if (state.loadError) return toast("記録の読み込みに失敗したため保存を保留しました。");
   const draft = state.drafts.get(day);
   if (!draft) return toast(state.records.has(day) ? "変更はありません。" : "本文・気分・睡眠・天気のどれかを記録できます。");
-  if (!hasPage(draft.page)) return toast("全て消す場合は、日付のメニューから記録を削除できます。");
+  if (!hasPage(draft.page)) return toast("日記を削除する場合は「•••」から下書きを破棄し、記録を削除してください。");
   const page = {...draft.page};
   const base = draft.base;
   state.busy.add(day);

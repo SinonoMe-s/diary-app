@@ -11,9 +11,9 @@ function periodHeader(title) {
       ${iconButton("later","right","次の期間",state.end >= today() ? "disabled" : "")}
       ${state.end !== today() ? '<button class="today" data-cmd="latest">直近</button>' : ""}</div>`;
 }
-function metricButtons() {
+function metricButtons(active=state.metric, command="metric") {
   return `<div class="segment metrics" role="group" aria-label="気分との比較項目">
-    ${Object.entries(metrics).map(([key,meta]) => `<button data-cmd="metric" data-metric="${key}" aria-pressed="${state.metric === key}">${icon(meta.icon,16)}${meta.label}</button>`).join("")}
+    ${Object.entries(metrics).map(([key,meta]) => `<button data-cmd="${command}" data-metric="${key}" aria-pressed="${active === key}">${icon(meta.icon,16)}${meta.label}</button>`).join("")}
     </div>`;
 }
 function totals(stats) {
@@ -35,16 +35,17 @@ function noPairs(stats) {
   if (stats.grouped.length < 2) return "記録は同じ区分に集まっています。別の条件の日が増えると比較できます。";
   return "";
 }
-function chart(stats) {
+function chart(stats, example = false) {
   if (!stats.points.length) return "";
   const metric = stats.metric, meta = metrics[metric];
   const total = stats.points.length;
-  const perPage = Math.min(7, Math.max(4, Math.floor((main.clientWidth-28)/46)));
+  const perPage = example ? 7 : Math.min(7, Math.max(4, Math.floor((main.clientWidth-18)/41)));
   const maxPage = Math.ceil(total/perPage)-1;
-  chartPage = Math.min(maxPage,Math.max(chartPage,0));
-  const end = total - perPage*chartPage;
+  if (!example) chartPage = Math.min(maxPage,Math.max(chartPage,0));
+  const end = total - perPage*(example ? 0 : chartPage);
   const begin = Math.max(0,end-perPage);
   const points = stats.points.slice(begin,end);
+  const secondary = metricPlot(points,metric);
   const n = points.length;
   const toY = mood => 12 + (10 - mood)*12;
   const toX = i => 100*(i+.5)/n;
@@ -58,19 +59,19 @@ function chart(stats) {
   const columns = points.map(p => {
     const point = p.mood == null ? "" : `<span class="mark" style="top:${toY(p.mood)}px">${p.mood}</span>`;
     const value = valueText(p.value,metric,true);
-    return datedButton(p.day, `<span class="pointArea">${point}</span>
+    return datedButton(p.day, `<span class="pointArea">${point}</span>${secondary.column(p)}
       <span class="chartMetric" title="${esc(value)}">${esc(value)}</span>
       <span class="chartDate">${shortDay(p.day)}</span>`, "chartDay",
-      `aria-label="${esc(label(p))}" title="${esc(label(p))}"`);
+      `aria-label="${esc(label(p))}" title="${esc(label(p))}"`,example ? "sample-day" : "open-day");
   }).join("");
   const detail = noPairs(stats);
   return `<figure class="trend">
-    <figcaption><span class="chartLegend"><strong>気分</strong><span>${meta.title}${metric === "sleep" ? "（時:分）" : meta.unit ? "（" + meta.unit + "）" : ""}</span></span>
+    <figcaption><span class="chartLegend"><strong>本人の気分</strong><span>${meta.title}${metric === "sleep" ? "（時・分）" : meta.unit ? "（" + meta.unit + "）" : ""}</span></span>
     ${maxPage ? `<span class="chartMove">${iconButton("older-chart","left","古い記録を表示",chartPage>=maxPage?"disabled":"")}${begin+1}–${end} / ${total}${iconButton("newer-chart","right","新しい記録を表示",chartPage<=0?"disabled":"")}</span>`: ""}</figcaption>
     <div class="plot" style="--count:${n}">
-      ${grid}<svg class="links" aria-hidden="true">${lines}</svg>${columns}
+      ${grid}<svg class="links" aria-hidden="true">${lines}</svg>${secondary.base}${columns}
     </div>
-    <p class="hint">点や日付を押すと、元の日記を開けます。連続した日だけ線で結びます。</p>
+    <p class="hint">日付や点を押すと、元の日記を開けます。線は連続した日のみです。</p>
     ${detail ? `<p class="inlineTip">${esc(detail)}</p>` : ""}
     ${stats.metric === "delta" ? `<p class="hint">${meta.help}</p>` : ""}
   </figure>`;
@@ -126,13 +127,15 @@ function renderReview() {
       ${chart(stats)}
       ${onlyOld ? `<p class="hint">旧尺度・AI推定のみの${onlyOld}日分は気分の集計から除いています。</p>` : ""}
       ${comparison(stats,true)}
-      <div class="talkLink"><button class="secondary" data-cmd="to-mentor">${icon("mentor",18)}この期間の記録をメンターで選ぶ${icon("right",15)}</button></div>
+      <div class="talkLink">${rows.length < 3 ? '<button class="textButton" data-cmd="example">7日分の見本</button>' : ""}
+        <button class="secondary" data-cmd="to-mentor">${icon("mentor",18)}この期間の記録をメンターで選ぶ${icon("right",15)}</button></div>
       ${reviewList(stats)}` :
       `<div class="emptyReview">${icon("book",38)}
         <h2>この期間の記録はまだありません</h2>
         <p>気分と睡眠を同じ日に記録すると、ここで一緒に振り返れます。本文は後からでも書けます。</p>
         <div class="buttonRow">${recent ? `<button class="secondary" data-cmd="last-record">最新の記録を見る</button>`:""}
           <button class="primary" data-cmd="today">${icon("pencil",17)}今日の記録へ</button></div>
+        <button class="textButton" data-cmd="example">7日分の見本で試す</button>
       </div>`}
   </div>`;
 }

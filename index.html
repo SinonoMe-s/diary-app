@@ -300,6 +300,14 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
 .mark{position:absolute;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--paper);color:#fff;font-size:12px;font-weight:600}
 .chartMetric,.chartDate{font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chartMetric{font-weight:600;color:#905623}
+.smallPlot{position:absolute;top:141px;left:0;z-index:-1;width:100%;height:51px;pointer-events:none;stroke:#b57538;stroke-width:1.5}
+.smallPlot .baseline{stroke:#dacbb4;stroke-width:1}
+.smallArea{width:100%;height:51px;position:relative;display:block}
+.smallArea>i{display:block;left:50%;position:absolute;background:#cf9354}
+.smallArea .amount{width:min(37%,23px);border-radius:3px;transform:translateX(-50%)}
+.smallArea .observation{width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--paper)}
+.sky{height:21px;color:#975d26}
+.chartMetric{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
 .chartDate{color:var(--tone);font-size:12px}
 .inlineTip{padding:8px 12px;border-left:2px solid #dba968;margin:13px 0 8px;font-size:13px;color:#665b40;background:#f7f2e2;line-height:1.75}
 .comparisons{border-block:1px solid var(--edge);padding:16px 0}
@@ -422,6 +430,14 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
   .scopeTools .subhead{gap:4px}
   .scopeTools .secondary{min-height:36px}
   .scopeTools .secondary svg{display:none}
+}
+.example{width:min(625px,calc(100vw - 20px))}
+.example .sampleText{font:17px/2 var(--serif);margin:16px 0 20px;background:repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px)}
+.emptyReview>.textButton{margin-top:12px}
+.talkLink .textButton{margin-right:10px}
+@media(max-width:400px){
+  .example .dialogBody{padding-inline:12px}
+  .example .chartMetric,.example .chartDate{font-size:10px}
 }
 
 /* 6週の月や低い画面でも日付と一言が重ならないようにする。 */
@@ -636,6 +652,35 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
   #weatherButton .icon:last-child{display:none}
   .moodRow .measureLabel svg{display:none}
   .moodTrack{margin:0}
+}
+.sleepDay{display:none}
+.sleepRow [data-cmd="repeat-sleep"]{border:1px solid #bacabc;border-radius:7px;font-size:12px;padding:4px 8px;color:var(--green);gap:0;white-space:nowrap}
+.sleepRow:has([data-cmd="repeat-sleep"]:not([hidden])) [data-cmd="sleep-clear"]{display:none}
+@media(max-width:1170px){
+  .sleepRow:has([data-cmd="repeat-sleep"]:not([hidden])) .wakeDay{display:none}
+}
+@media(max-width:620px){
+  .sleepDay{display:block;white-space:nowrap;font-size:10px;letter-spacing:0;color:var(--tone);font-weight:400;line-height:1.45}
+  .sleepRow [data-cmd="repeat-sleep"] span{display:none}
+  .sleepRow [data-cmd="repeat-sleep"]{font-size:12px;padding:2px 6px;flex:none}
+}
+@media(max-width:355px){
+  .sleepRow .measureLabel svg{display:none}
+  .sleepRow [data-cmd="repeat-sleep"]{padding:2px 4px}
+}
+.gridLine small{white-space:nowrap;overflow-wrap:normal}
+.right{container-type:inline-size;container-name:paper}
+@container paper (max-width:515px){
+  .wakeDay{display:none}
+  .sleepDay{display:block;white-space:nowrap;font-size:10px;letter-spacing:0;color:var(--tone);font-weight:400;line-height:1.45}
+}
+@container paper (max-width:545px){
+  .sleepRow [data-cmd="repeat-sleep"] span{display:none}
+}
+@media(min-width:1680px){
+  .checkIn{grid-template-columns:minmax(0,1fr) max-content;gap:clamp(18px,2vw,50px)}
+  .sleepRow [data-cmd="repeat-sleep"] span{display:none}
+  .sleepDay{display:block;font-size:11px;line-height:1.5;font-weight:400;color:var(--tone)}
 }
   </style>
 </head>
@@ -890,8 +935,8 @@ const state = {
 function actions(object) {
   Object.assign(commands, object);
 }
-const datedButton = (day, body, cls = "", attrs = "") =>
-  `<button type="button" class="${cls}" data-cmd="open-day" data-day="${day}" ${attrs}>${body}</button>`;
+const datedButton = (day, body, cls = "", attrs = "", command="open-day") =>
+  `<button type="button" class="${cls}" data-cmd="${command}" data-day="${day}" ${attrs}>${body}</button>`;
 function iconButton(command, symbol, label, extra = "") {
   return `<button type="button" class="iconButton" data-cmd="${command}" title="${esc(label)}" aria-label="${esc(label)}" ${extra}>${icon(symbol)}</button>`;
 }
@@ -937,6 +982,14 @@ function showDay(day, origin = null) {
   state.day = day;
   state.month = day.slice(0,7) + "-01";
   goTab("home");
+  const record = state.records.get(day);
+  if (state.returnTo && record && state.drafts.has(day)) {
+    openModal(dayText(day) + "の保存済みの記録", `<p class="muted">振り返りやメンターが参照した内容です。この日には編集中の下書きもあります。</p>
+      <p class="extract">${esc(record.diary_text || "（本文なし）")}</p>
+      <p>気分 ${record.self_mood ?? "—"}　睡眠 ${sleepText(record.sleep_minutes)}　${esc(record.weather)} ${record.pressure_hpa != null ? record.pressure_hpa + " hPa" : ""}</p>
+      <div class="buttonRow"><button class="secondary" data-cmd="return">戻る</button>
+      <button class="primary" data-cmd="close">下書きを開く</button></div>`);
+  }
   announce(fullDay(day) + "の日記");
 }
 function goTab(tab) {
@@ -1005,12 +1058,23 @@ function localData() {
     }
     state.preferences = readKey(keyFor("prefs")) || {};
   } catch { volatileStorage = true; }
+  // 同じ日を別タブで保存しても、このタブの未保存文を再読み込みで失わない。
+  try {
+    for (let i=0;i<sessionStorage.length;i++) {
+      const key = sessionStorage.key(i);
+      if (!key?.startsWith(keyFor("tab-draft"))) continue;
+      const day = key.slice(-10);
+      const draft = JSON.parse(sessionStorage.getItem(key));
+      if (validDay(day) && typeof draft?.page?.diary_text === "string") drafts.set(day,draft);
+    }
+  } catch {}
   state.drafts = drafts;
   if (!server) state.records = records;
   if (unreadable) toast("一部の保存データを読み込めませんでした。該当日の上書きは保留します。", 6000);
 }
 async function api(path, method = "GET", data = null) {
   if (!server) throw Error("単体版では外部連携を利用できません。");
+  if (window.notebookRequest) return window.notebookRequest(path,method,data);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), path.includes("mentor") || path.includes("analysis") ? 40000 : 10500);
   try {
@@ -1061,10 +1125,20 @@ async function loadData() {
   } catch {}
   render();
 }
-function persistDraft(day) {
+function persistDraft(day, previous = null) {
+  const current = state.drafts.get(day);
   try {
-    if (state.drafts.has(day)) writeKey(keyFor("draft",day), state.drafts.get(day));
-    else localStorage.removeItem(keyFor("draft",day));
+    if (current) sessionStorage.setItem(keyFor("tab-draft",day),JSON.stringify(current));
+    else sessionStorage.removeItem(keyFor("tab-draft",day));
+  } catch {}
+  try {
+    if (current) writeKey(keyFor("draft",day), current);
+    else {
+      const shared = readKey(keyFor("draft",day));
+      if (shared && previous && shared.base === previous.base && samePage(shared.page,previous.page)) {
+        localStorage.removeItem(keyFor("draft",day));
+      }
+    }
     unsynced.delete(day);
   } catch {
     unsynced.add(day);
@@ -1072,22 +1146,23 @@ function persistDraft(day) {
   }
 }
 function removeDraft(day) {
+  const previous = state.drafts.get(day);
   state.drafts.delete(day);
-  persistDraft(day);
+  persistDraft(day,previous);
 }
 function editPage(day, patch) {
   const existed = state.drafts.has(day);
   const saved = state.records.get(day);
-  const draft = state.drafts.get(day) ?? {page: editorFields(saved), base: revision(saved)};
-  draft.page = {...draft.page, ...patch};
+  const previous = state.drafts.get(day);
+  const draft = {base:previous ? previous.base : revision(saved),page:{...(previous?.page ?? editorFields(saved)),...patch}};
   if (samePage(draft.page, editorFields(saved)) && !state.busy.has(day)) state.drafts.delete(day);
   else state.drafts.set(day, draft);
-  persistDraft(day);
+  persistDraft(day,previous);
   state.errors.delete(day);
   if (existed !== state.drafts.has(day)) renderCalendar();
   if (state.day === day && state.tab === "home") updateStatus();
 }
-function saveLocal(day, page, base) {
+function saveLocal(day, page, base, importing = false) {
   const recordKey = keyFor("entry",day);
   const current = readKey(recordKey);
   if (revision(current) !== base) {
@@ -1097,7 +1172,7 @@ function saveLocal(day, page, base) {
   }
   const now = tokyo().slice(0,23);
   const next = {...(current || {}), ...page, entry_date:day, id:day, created_at:current?.created_at || now, updated_at:now};
-  if (page.diary_text !== current?.diary_text) {
+  if (!importing && page.diary_text !== current?.diary_text) {
     next.keywords = [];
     next.ai_summary = null;
   }
@@ -1121,7 +1196,7 @@ async function saveCurrent() {
   if (state.loadError) return toast("記録の読み込みに失敗したため保存を保留しました。");
   const draft = state.drafts.get(day);
   if (!draft) return toast(state.records.has(day) ? "変更はありません。" : "本文・気分・睡眠・天気のどれかを記録できます。");
-  if (!hasPage(draft.page)) return toast("全て消す場合は、日付のメニューから記録を削除できます。");
+  if (!hasPage(draft.page)) return toast("日記を削除する場合は「•••」から下書きを破棄し、記録を削除してください。");
   const page = {...draft.page};
   const base = draft.base;
   state.busy.add(day);
@@ -1355,7 +1430,7 @@ function checkInHTML() {
       </div>
     </div>
     <div class="measure sleepRow" role="group" aria-label="睡眠時間、起きた日の記録">
-      <span class="measureLabel">${icon("moon",20)}睡眠</span>
+      <span class="measureLabel">${icon("moon",20)}<span>睡眠<small class="sleepDay">起床日</small></span></span>
       <div class="sleepControls">
         ${iconButton("sleep-minus","minus","睡眠を15分減らす")}
         <div class="timePair">
@@ -1365,6 +1440,7 @@ function checkInHTML() {
         ${iconButton("sleep-plus","plus","睡眠を15分増やす")}
         ${iconButton("sleep-clear","close","睡眠を空欄に戻す")}
       </div>
+      <button class="quiet" data-cmd="repeat-sleep" hidden></button>
       <span class="wakeDay">起きた日で記録</span>
     </div>
   </div>`;
@@ -1452,6 +1528,13 @@ function syncMeasures() {
   $('[data-cmd="sleep-clear"]').disabled = n == null;
   $('[data-cmd="sleep-plus"]').disabled = n === 1440;
   $('[data-cmd="sleep-minus"]').disabled = n === 0;
+  const previous = previousSleep();
+  const repeat = $('[data-cmd="repeat-sleep"]');
+  repeat.hidden = n != null || !previous;
+  if (!repeat.hidden) {
+    repeat.innerHTML = '前回<span>の' + sleepText(previous.sleep_minutes) + '</span>';
+    repeat.title = repeat.ariaLabel = dayText(previous.entry_date) + "と同じ" + sleepText(previous.sleep_minutes) + "を入力";
+  }
   $("#weatherButton").innerHTML = weatherLabel(page);
 }
 function bindMood() {
@@ -1499,8 +1582,11 @@ function setSleep(n) {
   syncMeasures();
   announce(minutes == null ? "睡眠を空欄に戻しました" : "睡眠 " + sleepText(minutes));
 }
+function previousSleep() {
+  return sortedEntries().find(row => row.entry_date < state.day && row.sleep_minutes != null);
+}
 function stepSleep(n) {
-  const last = sortedEntries().find(row => row.entry_date < state.day && row.sleep_minutes != null);
+  const last = previousSleep();
   const base = last?.sleep_minutes ?? 420;
   const prev = editable(state.day).sleep_minutes;
   setSleep((prev ?? base)+n);
@@ -1522,6 +1608,7 @@ function insertTime() {
   field.focus();
 }
 actions({
+  "repeat-sleep": () => {const prev = previousSleep(); if (prev) setSleep(prev.sleep_minutes);},
   "sleep-minus": () => stepSleep(-15), "sleep-plus": () => stepSleep(15), "sleep-clear": () => setSleep(null),
   timestamp: insertTime, focus: () => focusWriting(!state.extended),
 });
@@ -1683,7 +1770,7 @@ const metrics = {
   weather:{label:"天気", title:"天気", icon:"partly", unit:"", help:"天気は記録の表記ごとに分けます。"},
 };
 const validMood = r => Number.isInteger(r?.self_mood) && r.self_mood >= 1 && r.self_mood <= 10;
-const oneDecimal = n => Math.round(n*10)/10;
+const oneDecimal = n => Math.sign(n)*Math.round(Math.abs(n)*10+1e-9)/10;
 const signed = n => (n>0 ? "+" : "") + oneDecimal(n);
 const labelTime = n => `${Math.floor(n/60)}:${pad(n%60)}`;
 function median(values) {
@@ -1751,6 +1838,45 @@ function periodText() {
   return start.slice(0,4)+"年"+dayText(start)+" 〜 "+ends+dayText(state.end);
 }
 
+// 気分と単位の異なる値は縦軸を分離し、同じ日付の列で読み比べる。
+function metricPlot(points, metric) {
+  const measured = points.filter(p=>p.value!=null);
+  const hidden = {base:"",column:()=>""};
+  if (!measured.length || points.length < 2) return hidden;
+  if (metric === "weather") {
+    return {base:"",column:p => {
+      const key = /雪|雨/.test(p.value) ? "rain" : /曇|雲|くも/.test(p.value) ? "cloud" : /晴/.test(p.value) ? "sun" : "";
+      return `<span class="sky">${key ? icon(key,18) : ""}</span>`;
+    }};
+  }
+  const values = measured.map(p=>p.value);
+  const bottom = metric === "pressure" ? Math.floor(Math.min(...values))-1 : metric === "delta"
+    ? -Math.max(1,Math.ceil(Math.max(...values.map(v=>Math.abs(v))))) : 0;
+  const top = metric === "sleep" ? Math.max(480,Math.ceil(Math.max(...values)/60)*60)
+    : metric === "delta" ? -bottom : Math.ceil(Math.max(...values))+1;
+  const y = v => 6 + 40*(top-v)/(top-bottom);
+  const axis = metric === "delta" ? 0 : bottom;
+  const x = i => (i+.5)/points.length*100;
+  const line = metric === "pressure" ? points.map((p,i) => {
+    const before = points[i-1];
+    if (!before || before.value == null || p.value == null || shift(before.day,1) !== p.day) return "";
+    return `<line x1="${x(i-1)}%" x2="${x(i)}%" y1="${y(before.value)}" y2="${y(p.value)}"/>`;
+  }).join("") : "";
+  const base = `<svg class="smallPlot" aria-hidden="true">
+    <line x1="0" x2="100%" y1="${y(axis)}" y2="${y(axis)}" class="baseline"/>${line}</svg>`;
+  function column(p) {
+    let value = "";
+    if (p.value != null) {
+      const height = Math.max(2,Math.abs(y(axis)-y(p.value)));
+      value = metric === "pressure"
+        ? `<i class="observation" style="top:${y(p.value)}px"></i>`
+        : `<i class="amount" style="top:${Math.min(y(axis),y(p.value))}px;height:${height}px"></i>`;
+    }
+    return `<span class="smallArea">${value}</span>`;
+  }
+  return {base,column};
+}
+
 // 振り返りとメンターは同じ集計とグラフを使用する。
 let chartPage = 0;
 let groupFilter = "";
@@ -1764,9 +1890,9 @@ function periodHeader(title) {
       ${iconButton("later","right","次の期間",state.end >= today() ? "disabled" : "")}
       ${state.end !== today() ? '<button class="today" data-cmd="latest">直近</button>' : ""}</div>`;
 }
-function metricButtons() {
+function metricButtons(active=state.metric, command="metric") {
   return `<div class="segment metrics" role="group" aria-label="気分との比較項目">
-    ${Object.entries(metrics).map(([key,meta]) => `<button data-cmd="metric" data-metric="${key}" aria-pressed="${state.metric === key}">${icon(meta.icon,16)}${meta.label}</button>`).join("")}
+    ${Object.entries(metrics).map(([key,meta]) => `<button data-cmd="${command}" data-metric="${key}" aria-pressed="${active === key}">${icon(meta.icon,16)}${meta.label}</button>`).join("")}
     </div>`;
 }
 function totals(stats) {
@@ -1788,16 +1914,17 @@ function noPairs(stats) {
   if (stats.grouped.length < 2) return "記録は同じ区分に集まっています。別の条件の日が増えると比較できます。";
   return "";
 }
-function chart(stats) {
+function chart(stats, example = false) {
   if (!stats.points.length) return "";
   const metric = stats.metric, meta = metrics[metric];
   const total = stats.points.length;
-  const perPage = Math.min(7, Math.max(4, Math.floor((main.clientWidth-28)/46)));
+  const perPage = example ? 7 : Math.min(7, Math.max(4, Math.floor((main.clientWidth-18)/41)));
   const maxPage = Math.ceil(total/perPage)-1;
-  chartPage = Math.min(maxPage,Math.max(chartPage,0));
-  const end = total - perPage*chartPage;
+  if (!example) chartPage = Math.min(maxPage,Math.max(chartPage,0));
+  const end = total - perPage*(example ? 0 : chartPage);
   const begin = Math.max(0,end-perPage);
   const points = stats.points.slice(begin,end);
+  const secondary = metricPlot(points,metric);
   const n = points.length;
   const toY = mood => 12 + (10 - mood)*12;
   const toX = i => 100*(i+.5)/n;
@@ -1811,19 +1938,19 @@ function chart(stats) {
   const columns = points.map(p => {
     const point = p.mood == null ? "" : `<span class="mark" style="top:${toY(p.mood)}px">${p.mood}</span>`;
     const value = valueText(p.value,metric,true);
-    return datedButton(p.day, `<span class="pointArea">${point}</span>
+    return datedButton(p.day, `<span class="pointArea">${point}</span>${secondary.column(p)}
       <span class="chartMetric" title="${esc(value)}">${esc(value)}</span>
       <span class="chartDate">${shortDay(p.day)}</span>`, "chartDay",
-      `aria-label="${esc(label(p))}" title="${esc(label(p))}"`);
+      `aria-label="${esc(label(p))}" title="${esc(label(p))}"`,example ? "sample-day" : "open-day");
   }).join("");
   const detail = noPairs(stats);
   return `<figure class="trend">
-    <figcaption><span class="chartLegend"><strong>気分</strong><span>${meta.title}${metric === "sleep" ? "（時:分）" : meta.unit ? "（" + meta.unit + "）" : ""}</span></span>
+    <figcaption><span class="chartLegend"><strong>本人の気分</strong><span>${meta.title}${metric === "sleep" ? "（時・分）" : meta.unit ? "（" + meta.unit + "）" : ""}</span></span>
     ${maxPage ? `<span class="chartMove">${iconButton("older-chart","left","古い記録を表示",chartPage>=maxPage?"disabled":"")}${begin+1}–${end} / ${total}${iconButton("newer-chart","right","新しい記録を表示",chartPage<=0?"disabled":"")}</span>`: ""}</figcaption>
     <div class="plot" style="--count:${n}">
-      ${grid}<svg class="links" aria-hidden="true">${lines}</svg>${columns}
+      ${grid}<svg class="links" aria-hidden="true">${lines}</svg>${secondary.base}${columns}
     </div>
-    <p class="hint">点や日付を押すと、元の日記を開けます。連続した日だけ線で結びます。</p>
+    <p class="hint">日付や点を押すと、元の日記を開けます。線は連続した日のみです。</p>
     ${detail ? `<p class="inlineTip">${esc(detail)}</p>` : ""}
     ${stats.metric === "delta" ? `<p class="hint">${meta.help}</p>` : ""}
   </figure>`;
@@ -1879,13 +2006,15 @@ function renderReview() {
       ${chart(stats)}
       ${onlyOld ? `<p class="hint">旧尺度・AI推定のみの${onlyOld}日分は気分の集計から除いています。</p>` : ""}
       ${comparison(stats,true)}
-      <div class="talkLink"><button class="secondary" data-cmd="to-mentor">${icon("mentor",18)}この期間の記録をメンターで選ぶ${icon("right",15)}</button></div>
+      <div class="talkLink">${rows.length < 3 ? '<button class="textButton" data-cmd="example">7日分の見本</button>' : ""}
+        <button class="secondary" data-cmd="to-mentor">${icon("mentor",18)}この期間の記録をメンターで選ぶ${icon("right",15)}</button></div>
       ${reviewList(stats)}` :
       `<div class="emptyReview">${icon("book",38)}
         <h2>この期間の記録はまだありません</h2>
         <p>気分と睡眠を同じ日に記録すると、ここで一緒に振り返れます。本文は後からでも書けます。</p>
         <div class="buttonRow">${recent ? `<button class="secondary" data-cmd="last-record">最新の記録を見る</button>`:""}
           <button class="primary" data-cmd="today">${icon("pencil",17)}今日の記録へ</button></div>
+        <button class="textButton" data-cmd="example">7日分の見本で試す</button>
       </div>`}
   </div>`;
 }
@@ -1945,6 +2074,39 @@ actions({
     chartPage = 0;
     goTab("mentor");
   },
+});
+
+// 説明用の読み取り専用データ。日記の保存・共有・集計には加えない。
+const exampleWeek = [
+  [6,400,1011,"晴れ","朝は久しぶりにゆっくりコーヒーをいれた。"],
+  [4,305,1006,"雨","昨夜は本を読んでいて遅くなった。朝の会議が少し眠い。"],
+  [7,450,1009,"曇り","仕事を一段落させて、夕方に川沿いを歩いた。"],
+  [8,495,1015,"晴れ","朝の散歩で知らない路地を見つけた。あの店にはまた行きたい。"],
+  [5,335,1013,"曇り","資料は仕上がった。うれしいけど、今日は早く寝よう。"],
+  [6,390,1005,"雨","午前は気持ちが重かった。昼すぎに友達から電話があって、ほっとした。"],
+  [8,465,1010,"晴れ","よく眠れた。窓を開けて部屋の空気を入れ替えた。"],
+].map(([self_mood,sleep_minutes,pressure_hpa,weather,diary_text],i)=>({
+  entry_date:shift("2026-05-11",i),self_mood,sleep_minutes,pressure_hpa,weather,diary_text,
+  pressure_site:"見本",pressure_time:"09:00",pressure_source:"manual",
+}));
+let exampleMetric = "sleep";
+function openExample(metric = "sleep") {
+  exampleMetric = metric;
+  const stats = calculate(exampleWeek,metric);
+  openModal("7日分の振り返りの見本",`<p class="muted">架空の記録です。ご自身の日記や集計には入りません。</p>
+    ${metricButtons(metric,"example-metric")}
+    ${chart(stats,true)}
+    ${comparison(stats,false)}`,"example");
+}
+function exampleDay(el) {
+  const p = calculate(exampleWeek,exampleMetric).points.find(p=>p.day === el.dataset.day);
+  openModal("見本 ・ " + dayText(p.day),`<p class="muted">${esc(dayDetails(p,exampleMetric))}</p>
+    <p class="sampleText">${esc(p.row.diary_text)}</p>
+    <button class="textButton" data-cmd="example-back">${icon("left",15)}グラフに戻る</button>`,"example");
+}
+actions({
+  example:()=>openExample(state.metric), "example-back":()=>openExample(exampleMetric),
+  "example-metric":el=>openExample(el.dataset.metric), "sample-day":exampleDay,
 });
 
 function clearAnswer() {
@@ -2290,10 +2452,7 @@ async function importBackup(event) {
     try {
       for (const {entry_date:day,...page} of fresh) {
         if (readKey(keyFor("entry",day)) || readKey(keyFor("draft",day))) continue;
-        const next = saveLocal(day,page,null);
-        next.ai_summary = page.ai_summary;
-        next.keywords = page.keywords;
-        writeKey(keyFor("entry",day),next);
+        const next = saveLocal(day,page,null,true);
         useRecord(day,next);
         n++;
       }
@@ -2377,6 +2536,7 @@ window.addEventListener("storage", event => {
   try {
     const next = readKey(event.key);
     useRecord(day, next);
+    if (state.drafts.has(day)) persistDraft(day);
     renderCalendar();
     if (state.day === day && state.tab === "home" && !modal.open) {
       if (state.drafts.has(day)) updateStatus();

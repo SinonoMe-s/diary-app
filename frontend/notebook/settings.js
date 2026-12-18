@@ -150,10 +150,7 @@ async function importBackup(event) {
     try {
       for (const {entry_date:day,...page} of fresh) {
         if (readKey(keyFor("entry",day)) || readKey(keyFor("draft",day))) continue;
-        const next = saveLocal(day,page,null);
-        next.ai_summary = page.ai_summary;
-        next.keywords = page.keywords;
-        writeKey(keyFor("entry",day),next);
+        const next = saveLocal(day,page,null,true);
         useRecord(day,next);
         n++;
       }

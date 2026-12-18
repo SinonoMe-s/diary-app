@@ -7,6 +7,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -179,7 +180,7 @@ def exercise(browser: Browser, mode: str, width: int, height: int) -> None:
             prev=page.locator(f'#modalCalendar [data-day="{day(1)}"]')
             if not prev.count():
                 page.click('#modal [data-cmd="prev-month"]')
-            expect(prev).to_have_class(__import__("re").compile("drafted"))
+            expect(prev).to_have_class(re.compile("drafted"))
             shot("calendar")
             prev.click()
             expect(page.locator("#hours")).to_have_value("5")

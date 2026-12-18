@@ -1,54 +1,78 @@
-"""日記帳のナビゲーション。"""
+"""従来のStreamlit起動方法でも、単体版と同一の手帳画面を使う。"""
 
+import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any
+from urllib.parse import urlsplit
 
+import requests
 import streamlit as st
+import streamlit.components.v1 as components
 
-from screens import ai_consult, diary, home, review, settings
+from config import API_BASE_URL
 
-st.set_page_config(page_title="日々のノート", layout="wide")
-
-
-def render_tabs() -> None:
-    """紙面の上端に手帳のタブを表示する。"""
-    with st.container(key="notebook_nav"):
-        st.page_link(page_home, label="ホーム")
-        st.page_link(page_review, label="振り返る")
-        st.page_link(page_mentor, label="メンター")
-        st.page_link(page_settings, label="設定", icon=":material/settings:")
+ROOT = Path(__file__).resolve().parents[1]
+ALLOWED = {
+    "GET": r"/(?:entries|notebook/services|settings(?:/weather)?)",
+    "PUT": r"/(?:settings|notebook/pages/\d{4}-\d{2}-\d{2})",
+    "DELETE": r"/notebook/pages/\d{4}-\d{2}-\d{2}",
+    "POST": r"/(?:notebook/mentor|entries/\d+/analysis)",
+}
 
 
-def render_diary() -> None:
-    """共通の紙面に日記を表示する。"""
-    diary.render(day, entries)
+@st.cache_resource(show_spinner=False)
+def component_folder(html: str, bridge: str) -> TemporaryDirectory:
+    """手帳のHTML以外をコンポーネントの配信対象に含めない。"""
+    cache = ROOT / ".work"
+    cache.mkdir(exist_ok=True)
+    directory = TemporaryDirectory(prefix="notebook-", dir=cache)
+    markup = html.replace('data-mode="local"', 'data-mode="server"', 1)
+    markup = markup.replace("<script>", f"<script>\n{bridge}\n", 1)
+    (Path(directory.name) / "index.html").write_text(markup, encoding="utf-8")
+    return directory
 
 
-page_diary = st.Page(render_diary, title="日記を書く", url_path="diary")
-page_review = st.Page(review.render, title="振り返る", url_path="review")
-page_mentor = st.Page(ai_consult.render, title="メンター", url_path="ai-consult")
-page_settings = st.Page(settings.render, title="設定", url_path="settings")
-page_home = st.Page(render_diary, title="ホーム", default=True)
-navigation = st.navigation(
-    [page_home, page_review, page_mentor, page_diary, page_settings], position="hidden"
+def request_api(message: dict[str, Any]) -> dict[str, Any]:
+    """同じバックエンドの手帳用エンドポイントだけを許可する。"""
+    method = message.get("method")
+    path = message.get("path")
+    if not isinstance(method, str) or not isinstance(path, str) or method not in ALLOWED:
+        return {"status": 400}
+    url = urlsplit(path)
+    if url.scheme or url.netloc or url.fragment or not re.fullmatch(ALLOWED[method], url.path):
+        return {"status": 400}
+    try:
+        reply = requests.request(
+            method, API_BASE_URL.rstrip("/") + path, json=message.get("data"),
+            timeout=(3, 36), allow_redirects=False,
+        )
+        return {"status": reply.status_code, "body": reply.json() if reply.content else None}
+    except (requests.RequestException, ValueError):
+        return {"status": 503, "body": {"detail": "日記のサーバーに接続できませんでした。"}}
+
+
+def respond() -> None:
+    """再描画で同一リクエストを重複送信しない。"""
+    request = st.session_state.get("notebook")
+    if not isinstance(request, dict) or not request.get("id"):
+        return
+    if st.session_state.get("notebook_response", {}).get("id") == request["id"]:
+        return
+    st.session_state.notebook_response = {"id": request["id"], **request_api(request)}
+
+
+st.set_page_config(page_title="日々のノート", layout="wide", initial_sidebar_state="collapsed")
+st.html("""
+<style>
+[data-testid="stHeader"],[data-testid="stToolbar"] { display:none }
+.stMainBlockContainer { max-width:none; padding:0; }
+iframe[title$=".notebook"] { display:block; width:100%; height:100dvh; border:0 }
+[data-testid="stMain"] { overflow:hidden }
+</style>""")
+folder = component_folder(
+    (ROOT / "index.html").read_text(encoding="utf-8"),
+    (ROOT / "frontend" / "streamlit_bridge.js").read_text(encoding="utf-8"),
 )
-if navigation.url_path == page_home.url_path:
-    home.home_greeting(refresh=st.session_state.get("previous_page") != navigation.url_path)
-st.session_state.previous_page = navigation.url_path
-
-st.html(f"<style>{Path(__file__).with_name('notebook.css').read_text()}</style>")
-day = home.today()
-entries = diary.load_notebook_entries(day)
-index_entries = (entries or [])[:8]
-
-
-def open_diary() -> None:
-    st.switch_page(page_home)
-
-
-go_to_diary = None if navigation.url_path in {page_home.url_path, page_diary.url_path} else open_diary
-with st.container(key="notebook_book"):
-    diary.render_date_index(index_entries, day, go_to_diary)
-    with st.container(key="notebook_page"):
-        render_tabs()
-        diary.render_date_index(index_entries, day, go_to_diary, mobile=True)
-        navigation.run()
+notebook = components.declare_component("notebook", path=folder.name)
+notebook(key="notebook", response=st.session_state.get("notebook_response"), on_change=respond)

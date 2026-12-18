@@ -34,7 +34,7 @@ function checkInHTML() {
       </div>
     </div>
     <div class="measure sleepRow" role="group" aria-label="睡眠時間、起きた日の記録">
-      <span class="measureLabel">${icon("moon",20)}睡眠</span>
+      <span class="measureLabel">${icon("moon",20)}<span>睡眠<small class="sleepDay">起床日</small></span></span>
       <div class="sleepControls">
         ${iconButton("sleep-minus","minus","睡眠を15分減らす")}
         <div class="timePair">
@@ -44,6 +44,7 @@ function checkInHTML() {
         ${iconButton("sleep-plus","plus","睡眠を15分増やす")}
         ${iconButton("sleep-clear","close","睡眠を空欄に戻す")}
       </div>
+      <button class="quiet" data-cmd="repeat-sleep" hidden></button>
       <span class="wakeDay">起きた日で記録</span>
     </div>
   </div>`;
@@ -131,6 +132,13 @@ function syncMeasures() {
   $('[data-cmd="sleep-clear"]').disabled = n == null;
   $('[data-cmd="sleep-plus"]').disabled = n === 1440;
   $('[data-cmd="sleep-minus"]').disabled = n === 0;
+  const previous = previousSleep();
+  const repeat = $('[data-cmd="repeat-sleep"]');
+  repeat.hidden = n != null || !previous;
+  if (!repeat.hidden) {
+    repeat.innerHTML = '前回<span>の' + sleepText(previous.sleep_minutes) + '</span>';
+    repeat.title = repeat.ariaLabel = dayText(previous.entry_date) + "と同じ" + sleepText(previous.sleep_minutes) + "を入力";
+  }
   $("#weatherButton").innerHTML = weatherLabel(page);
 }
 function bindMood() {
@@ -178,8 +186,11 @@ function setSleep(n) {
   syncMeasures();
   announce(minutes == null ? "睡眠を空欄に戻しました" : "睡眠 " + sleepText(minutes));
 }
+function previousSleep() {
+  return sortedEntries().find(row => row.entry_date < state.day && row.sleep_minutes != null);
+}
 function stepSleep(n) {
-  const last = sortedEntries().find(row => row.entry_date < state.day && row.sleep_minutes != null);
+  const last = previousSleep();
   const base = last?.sleep_minutes ?? 420;
   const prev = editable(state.day).sleep_minutes;
   setSleep((prev ?? base)+n);
@@ -201,6 +212,7 @@ function insertTime() {
   field.focus();
 }
 actions({
+  "repeat-sleep": () => {const prev = previousSleep(); if (prev) setSleep(prev.sleep_minutes);},
   "sleep-minus": () => stepSleep(-15), "sleep-plus": () => stepSleep(15), "sleep-clear": () => setSleep(null),
   timestamp: insertTime, focus: () => focusWriting(!state.extended),
 });

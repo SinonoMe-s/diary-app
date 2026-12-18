@@ -6,7 +6,7 @@ const metrics = {
   weather:{label:"天気", title:"天気", icon:"partly", unit:"", help:"天気は記録の表記ごとに分けます。"},
 };
 const validMood = r => Number.isInteger(r?.self_mood) && r.self_mood >= 1 && r.self_mood <= 10;
-const oneDecimal = n => Math.round(n*10)/10;
+const oneDecimal = n => Math.sign(n)*Math.round(Math.abs(n)*10+1e-9)/10;
 const signed = n => (n>0 ? "+" : "") + oneDecimal(n);
 const labelTime = n => `${Math.floor(n/60)}:${pad(n%60)}`;
 function median(values) {

@@ -89,6 +89,14 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
 .mark{position:absolute;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px var(--paper);color:#fff;font-size:12px;font-weight:600}
 .chartMetric,.chartDate{font-size:13px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chartMetric{font-weight:600;color:#905623}
+.smallPlot{position:absolute;top:141px;left:0;z-index:-1;width:100%;height:51px;pointer-events:none;stroke:#b57538;stroke-width:1.5}
+.smallPlot .baseline{stroke:#dacbb4;stroke-width:1}
+.smallArea{width:100%;height:51px;position:relative;display:block}
+.smallArea>i{display:block;left:50%;position:absolute;background:#cf9354}
+.smallArea .amount{width:min(37%,23px);border-radius:3px;transform:translateX(-50%)}
+.smallArea .observation{width:9px;height:9px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 0 1px var(--paper)}
+.sky{height:21px;color:#975d26}
+.chartMetric{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
 .chartDate{color:var(--tone);font-size:12px}
 .inlineTip{padding:8px 12px;border-left:2px solid #dba968;margin:13px 0 8px;font-size:13px;color:#665b40;background:#f7f2e2;line-height:1.75}
 .comparisons{border-block:1px solid var(--edge);padding:16px 0}
@@ -211,4 +219,12 @@ dialog::backdrop{background:#1d332e54;backdrop-filter:blur(2px)}
   .scopeTools .subhead{gap:4px}
   .scopeTools .secondary{min-height:36px}
   .scopeTools .secondary svg{display:none}
+}
+.example{width:min(625px,calc(100vw - 20px))}
+.example .sampleText{font:17px/2 var(--serif);margin:16px 0 20px;background:repeating-linear-gradient(transparent 0 33px,var(--rule) 33px 34px)}
+.emptyReview>.textButton{margin-top:12px}
+.talkLink .textButton{margin-right:10px}
+@media(max-width:400px){
+  .example .dialogBody{padding-inline:12px}
+  .example .chartMetric,.example .chartDate{font-size:10px}
 }

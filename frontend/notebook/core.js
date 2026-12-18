@@ -49,8 +49,8 @@ const state = {
 function actions(object) {
   Object.assign(commands, object);
 }
-const datedButton = (day, body, cls = "", attrs = "") =>
-  `<button type="button" class="${cls}" data-cmd="open-day" data-day="${day}" ${attrs}>${body}</button>`;
+const datedButton = (day, body, cls = "", attrs = "", command="open-day") =>
+  `<button type="button" class="${cls}" data-cmd="${command}" data-day="${day}" ${attrs}>${body}</button>`;
 function iconButton(command, symbol, label, extra = "") {
   return `<button type="button" class="iconButton" data-cmd="${command}" title="${esc(label)}" aria-label="${esc(label)}" ${extra}>${icon(symbol)}</button>`;
 }
@@ -96,6 +96,14 @@ function showDay(day, origin = null) {
   state.day = day;
   state.month = day.slice(0,7) + "-01";
   goTab("home");
+  const record = state.records.get(day);
+  if (state.returnTo && record && state.drafts.has(day)) {
+    openModal(dayText(day) + "の保存済みの記録", `<p class="muted">振り返りやメンターが参照した内容です。この日には編集中の下書きもあります。</p>
+      <p class="extract">${esc(record.diary_text || "（本文なし）")}</p>
+      <p>気分 ${record.self_mood ?? "—"}　睡眠 ${sleepText(record.sleep_minutes)}　${esc(record.weather)} ${record.pressure_hpa != null ? record.pressure_hpa + " hPa" : ""}</p>
+      <div class="buttonRow"><button class="secondary" data-cmd="return">戻る</button>
+      <button class="primary" data-cmd="close">下書きを開く</button></div>`);
+  }
   announce(fullDay(day) + "の日記");
 }
 function goTab(tab) {

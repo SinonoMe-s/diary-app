@@ -62,6 +62,7 @@ window.addEventListener("storage", event => {
   try {
     const next = readKey(event.key);
     useRecord(day, next);
+    if (state.drafts.has(day)) persistDraft(day);
     renderCalendar();
     if (state.day === day && state.tab === "home" && !modal.open) {
       if (state.drafts.has(day)) updateStatus();
